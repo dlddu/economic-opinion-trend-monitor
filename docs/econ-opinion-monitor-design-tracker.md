@@ -132,6 +132,7 @@
 > · `dash` `STP-notice-spike` 착지 — 「튀는 값」·「이 급등은 진짜인가」 카드와 「밤사이 변화」 이탈 배너 해소 · 오배치 해소 · `fairness` 급등 소멸 배너 해소 · 잔여 3행 신설(`dash` 2 · `fairness` 1) · `trend` 구현 전용 이탈 1행 신설 · `비교 기준 구간` 행 재판정 유지(#265 (squash))
 > · **요건 9 구현 완전성 — 여정 페이지 7장 재작업(#267 (squash))**: 단계마다 구현 화면 전체·상태 전부를 그리고 근거 없는 목업 전용 표면을 걷었다. 해소 105행(아래 「해소된 등재」) · 낡음 표지 22행(「재판정 필요」 — 2026-10-26 `rct_20261026-0001` 이 22행 전부 재기술: 유지 19 · 구현 수렴 대기로 종류 전환 3(`trend`·`sentiment` 의 `AC3.3` 꼬리 태그, `debug` `찾기` 버튼 여백). 낡음 표지 0) · 구현 수렴 대기 5행 신설. `JRN-ingestion-recovery` 다섯 단계는 라우트 없는 화면 `integrity` 로 분리
 > · `dash` `STP-toggle-raw` 착지 — 정규화 전/후 전환(AC3.8)·세는 방식 타일·「전체」 축 기준 표기 수렴 · 잔여 구현 수렴 대기 2행 신설(`pick-entries`·`source-go` · 원시 건수 증감·승계할 조건)(rct_20261104-0002)
+> · `fairness` AC3.12 소스 구성 요약 착지 분량 — 82e0c40(#297)의 제곱근 가중 설명 카피·수집원 선택 토글·적용 중 필터 안내 3표면 역방향 등재(rct_20261216-0001)
 >
 > 흡수된 화면(`compare` → `JRN-axis-contrast.html`)은 **여정 페이지 전체가 아니라 그 화면에 귀속된 단계만**이
 > 대조 대상이다. 단계↔화면 id 귀속은 `docs/mockups/econ-opinion-monitor-mockup-index.md`의
@@ -970,6 +971,16 @@
 > 표본 경고 · 화면 2 이탈 배너 · 감성 분포 막대). ⑶ 목업 소스 수정은 자매
 > `tbm_econ-opinion-monitor-journey-mockup` 몫이다.
 
+> **`fairness` AC3.12 소스 구성 요약 3표면 역방향 등재의 실측 근거 (rct_20261216-0001).** 대상은 `82e0c40`(#297 `AC3.12 소스 구성 요약 → 기여 기사 소스 필터 (슬라이스 2)`)가 `Fairness.tsx` 에 세운 표면 세 가지다.
+>
+> **모집단.** 목업 쪽은 `docs/mockups/JRN-spike-verification.html` 의 `fairness` 귀속 3단계(`STP-check-normalized`·`STP-inspect-sources`·`STP-drilldown-articles`)가 공유하는 소스별 기여 표면 — 인라인 `<script>` 의 `renderSrc()` 가 `R(s,'src-list')` 에 그리는 `sv-src-row` 행이고, 구현 쪽은 `web/src/screens/Fairness.tsx` 의 `소스별 기여` 카드다. 화면 소유 파일 밖(`web/src/shell`·`web/src/tokens`)에서 온 문자열은 이 화면의 수렴으로 세지 않는다.
+>
+> **실측(2026-12-17 · 대상 레포 `main` `e6dbe92`).** ⑴ `Fairness.tsx:470` `.src-lede`(data-testid=`src-weight`)의 「기여 비중은 구간마다 그 소스의 기사 수의 제곱근으로 가중해 평균한 결과라 건수 비율과 다릅니다.」 · 「수집원을 누르면 아래 기여 뉴스가 그 수집원 기사만 남습니다.」 — 목업 0히트(「기여 비중은」·「제곱근」·「수집원을 누르면」 전부 0. 「제곱근」은 `JRN-subject-share.html`·`JRN-subject-trend.html` 에만 있다). ⑵ `Fairness.tsx:447` 소스별 기여 행의 수집원 id 는 `<button class="art-pick" aria-pressed="…" data-testid="src-pick-{id}">` 토글(`on` 클래스)이고 목업 `JRN-spike-verification.html:2210` 은 평범한 `<span class="mono">` 다 — 목업에 토글·`aria-pressed`·`art-pick` 표기 0. ⑶ `Fairness.tsx:570` `.note.art-active`(data-testid=`art-active-filter`) — 「적용 중 필터:」 · 「수집원 {id} · {n}건만 보입니다.」 · 「필터 해제」 버튼 — 목업 0히트(「적용 중 필터」·「필터 해제」 전 페이지 0).
+>
+> **처분 — 구현 유지(등재).** 세 표면은 모두 AC3.12 「소스 구성 요약 → 기여 기사 소스 좁히기」 요구의 착지분이다(`docs/econ-opinion-monitor-doc-tracker/2026-09.md` 의 AC3.12 착지 기록). 서빙도 그 값을 안다 — `go/internal/handlers/contributions.go` 가 `analysis` 조인과 함께 구간별 제곱근 가중 기여를 내려주므로 정의의 「서빙 API가 아직 그 값을 모른다」 예외가 성립하지 않는다. 그러므로 정의 「충돌 시 기본 방향」의 분기 「의도된 디자인 변경이면 … **허용목록에 사유를 남겨 구현에 맞춘다**」를 쓴다 — 구현을 목업에 깎지 않고 사유와 재검토 시점을 여기 등재한다. **목업 소스를 고치는 쪽은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관**이다(이 표의 「목업 소스 수정은 자매 … 몫」 규약) — 이 모델은 화면 대조 쪽을 닫는다.
+>
+> **게이트 영향 0.** 세 표면의 CSS 는 `tokens.css` 의 `.art-pick`·`.art-pick.on`·`.src-lede` 에만 있고 목업 인라인 `<style>` 에는 같은 이름의 선택자가 0이다 — 규칙 5 의 대조 집합은 **공통 선택자**만 본다(`scripts/check-mockup-render.py`)라 상한(값 충돌 0 · 목업 전용 선언 0 · 구현 전용 선언 0)이 그대로 유지된다. 이 PR 은 목업·구현 어느 쪽도 고치지 않는다.
+
 > **화면 3 을 세웠다 — 남은 `구현 수렴 대기` 네 행 집행 (rct_20261005-0003, `#235`).** 위 「범위 밖(후속)」 ⑴ 이다.
 > `Dashboard.tsx` 의 `range`·`unit` 을 진입 상수에서 state 로 올리고 `STP-adjust-window` 의 두 카드 — `기간 · 단위`
 > (col-5, 기간 select · 단위 radio · `기간 적용` · 힌트 · note)와 `단위별 순위`(col-7, 표 · 이탈 배너) — 를 세웠다.
@@ -1047,6 +1058,9 @@
 | 구현 수렴 대기 — `JRN-subject-share` `STP-toggle-raw` 의 원시 건수 모드 잔여(`dash`): 순위 행 증감 칸이 목업은 원시 건수 증감(`▲ 신규` 포함)으로 바뀌는데 구현은 정규화 `%p` 증감을 그대로 둔다 · 고른 대상 카드의 `승계할 조건` 행(`축 · 기간 · 단위 · 원시 건수/정규화`) 부재 | `dash` | 구현 수렴 대기 | 요건 9(#267)로 여정 페이지가 구현 기준 화면 명세가 되며 AC·여정 문서 근거로 세운 표면이다. 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. rct_20261104-0002 가 전환 라디오·정규화 방식 한 줄·`원시 건수` 플래그·건수 순 정렬·값 표기·세는 방식 타일을 착지시켰다. 남은 몫이 막힌 곳: 원시 건수 증감은 직전 구간의 `raw_count` 가 필요한데 `/api/dashboard` 의 `DashRow` 는 현재 구간 `raw_count` 만 준다 — 계약(`contracts/`)·집계 변경이 선행이다. `승계할 조건` 행은 승계 대상인 다른 화면의 수신 계약이 정해지는 슬라이스에서 함께 세운다. | 서빙이 직전 구간 `raw_count` 를 내려줄 때 / 승계 수신 화면 착지 시 |
 | 구현 수렴 대기 — `JRN-subject-trend` 가 목업에 세운 표면(`trend`): 정규화 전/후 라디오(`tr-norm`) · 헤더 표기 전환(`tr-flag` `▣ 정규화 비율` ↔ `▢ 원시 비율`) · 가장 갈리는 칸 안내(`tr-diff-note`) | `trend` | 구현 수렴 대기 | JRN-subject-trend(#290)이 `trend` 에 세운 표면이다(`STP-trend-raw`). 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. 남은 몫이 막힌 곳: 원시 비율은 칸 건수 ÷ 그 칸의 전체 건수인데 `/api/trend` 는 상위 대상 계열만 싣고 칸 전체 건수를 주지 않아 응답만으로 계산할 수 없다(계열별 `raw_count` 는 있다). 응답에 칸별 전체 건수가 더해지는 계약 변경이 선행한다. 같은 슬라이스에서 `raw_count` 로 그릴 수 있는 기사 건수 막대(`tr-bars`)와 빈 칸 ○ 표시·안내(`tr-gap-note`)는 구현에 착지했다. | 해당 화면 구현 슬라이스 |
 | 구현 수렴 대기 — `JRN-subject-trend` 가 목업에 세운 표면(`trend`): 고른 칸 카드(`tr-cell-box` — 칸 누름 · 건수 · 정규화/원시 비율 · `승계할 조건`) · `이 칸의 기사 보기 →`·`같은 기간 분위기 →`(`tr-cell-entries`) · 빈 칸 안내의 `추세를 처음부터 다시 보기` | `trend` | 구현 수렴 대기 | JRN-subject-trend(#290)이 `trend` 에 세운 표면이다(`STP-locate-change`). 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. 남은 몫이 막힌 곳: 원시 비율이 위 행과 같은 이유로 없고, 두 진입 링크의 도착 화면(`JRN-subject-articles`·`JRN-subject-sentiment` 의 구현 화면)이 라우트로 없어 누르면 닿을 곳이 없는 링크가 된다. 도착 화면이 서고 원시 비율 계약이 착지하면 한 번에 들인다. | 해당 화면 구현 슬라이스 |
+| AC3.12 소스 구성 요약의 제곱근 가중 설명 카피 — 구현 `Fairness.tsx:470` `.src-lede`(data-testid=`src-weight`): 「기여 비중은 구간마다 그 소스의 기사 수의 제곱근으로 가중해 평균한 결과라 건수 비율과 다릅니다.」 + 「수집원을 누르면 아래 기여 뉴스가 그 수집원 기사만 남습니다.」 ↔ 목업 `JRN-spike-verification.html` `STP-inspect-sources` 소스별 기여 표 0히트 | `fairness` | 카피 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 AC3.12 소스 구성 요약 요구에 따라 세운 설명 카피다. 서빙이 구간별 제곱근 가중 기여를 내려주므로 「서빙 API가 아직 그 값을 모른다」 예외가 아니다 → 정의 「충돌 시 기본 방향」의 「허용목록에 사유를 남겨 구현에 맞춘다」 분기. **구현 유지.** | `JRN-spike-verification.html` 가 AC3.12 소스 구성 요약을 다시 그릴 때 — 목업 갱신은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관 |
+| AC3.12 소스 구성 요약의 수집원 선택 컨트롤 — 구현 `Fairness.tsx:447` 소스별 기여 행의 수집원 id 는 `<button class="art-pick" aria-pressed="…" data-testid="src-pick-{id}">` 토글(`on` 상태 표시) ↔ 목업 `JRN-spike-verification.html:2210` 소스별 기여 행은 수집원 id 를 평범한 `<span class="mono">` 로 그리고 토글이 0 | `fairness` | 구조 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 AC3.12 「기여 기사 소스 좁히기」 요구에 따라 세운 컨트롤이다. 목업의 좁히기는 기여 뉴스 카드의 `수집원으로 좁히기` 셀렉트 한 자리(`art-filters`)이고 구현은 행을 직접 누르는 자리를 더했다 — 같은 화면의 물음(「이 대상의 언급이 어디서 왔는가」)을 행 단위로 좁히는 것이고 허위 컨트롤이 아니다. **구현 유지.**(같은 표의 「구현 전용 — 수집원 좁히기 셀렉트」 행과 같은 축 — 두 좁히기 자리의 공존) | 같은 목업 갱신 시 |
+| AC3.12 소스 구성 요약의 적용 중 필터 안내 — 구현 `Fairness.tsx:570` `.note.art-active`(data-testid=`art-active-filter`): 「적용 중 필터:」 · 「수집원 {id} · {n}건만 보입니다.」 · 「필터 해제」 버튼 ↔ 목업 `JRN-spike-verification.html` `fairness` 귀속 3단계 0히트(「적용 중 필터」·「필터 해제」 전 페이지 0) | `fairness` | 구조 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 소스 필터 적용 상태를 화면에 알리는 안내 블록과 해제 CTA를 세운 것 — 적용 중 상태를 사용자가 되짚게 하는 정상 피드백이라 「허위 컨트롤 금지」에 걸리지 않는다. 목업이 그릴 때는 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관. **구현 유지.** | 같은 목업 갱신 시 |
 
 ### 해소된 등재 (이력)
 
