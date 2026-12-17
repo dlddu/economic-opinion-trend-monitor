@@ -19,6 +19,7 @@ import type {
   ReprocessRun,
   ReprocessSubmit,
   SentimentResponse,
+  SourceMatrixResponse,
   SpikeBaseline,
   SpikesResponse,
   TraceResponse,
@@ -109,6 +110,7 @@ export const api = {
         (unit ? `&unit=${encodeURIComponent(unit)}` : "") +
         (timeBucket ? `&time_bucket=${encodeURIComponent(timeBucket)}` : ""),
     ),
+  sourceMatrix: () => getJSON<SourceMatrixResponse>("/source-matrix"),
   trace: (recordId?: string) =>
     getJSON<TraceResponse>(
       `/trace${recordId ? `?record_id=${encodeURIComponent(recordId)}` : ""}`,
