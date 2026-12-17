@@ -1768,6 +1768,67 @@ tr.fair-picked td {
   margin: 0;
 }
 
+/* AC3.11 — 소스 × 서술 대상 비율 표. 선택자를 전부 `.mx-` 로 접두한다:
+   목업 인라인 <style> 과 이름이 겹치지 않게 격리한다(규칙 5 의 대조 집합은 공통
+   선택자만 본다). */
+.mx-wrap {
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+.mx-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+
+.mx-table th,
+.mx-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mx-left {
+  text-align: left;
+}
+
+.mx-axis td {
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.mx-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.mx-dim {
+  opacity: 0.45;
+}
+
+.mx-none {
+  color: var(--ink-3);
+}
+
+.mx-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mx-hint {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
 /* PAT-lineage — 원문 계보 추적.
    선택자를 전부 `.trace-` 로 접두한다: 목업과 이름을 공유하면 규칙 5가 선언 단위로
    대조하는데, 이 화면의 조회 폼·계보 스트립은 목업이 인라인 스크립트로 조립하는

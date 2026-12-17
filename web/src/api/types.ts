@@ -532,6 +532,35 @@ export interface DebugRecordRow {
   no_call_reason: string | null;
 }
 
+export interface SourceMatrixCell {
+  subject: string;
+  raw_count: number;
+  share: number;
+  normalized_contribution: number;
+}
+
+export interface SourceMatrixRow {
+  source_id: string;
+  axis: string;
+  article_count: number;
+  mention_count: number;
+  no_articles: boolean;
+  below_min_sample: boolean;
+  cells: SourceMatrixCell[];
+}
+
+export interface SourceMatrixResponse {
+  basis: {
+    axis: string;
+    bucket_unit: string;
+    time_bucket: string;
+    min_sample: number;
+    method: string;
+  };
+  subjects: string[];
+  rows: SourceMatrixRow[];
+}
+
 export interface DebugRecordsResponse {
   query: string;
   run_id: string;
