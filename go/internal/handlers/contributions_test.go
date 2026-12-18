@@ -21,7 +21,8 @@ import (
 // What the rows are arranged to hold, for KR / hour / 2026-06-23T14:
 //
 //	r1, r3   kr_wire, one shared body hash (AC1.7 syndication — the case a
-//	         reader checking a spike is looking for)
+//	         reader checking a spike is looking for); r3 is the one article
+//	         whose verdict is positive, the rest are neutral
 //	r2       kr_wire, analyzed twice (v1 then v2) — must be counted once
 //	r4       kr_daily, carries two subjects at once
 //	r5       kr_daily, a different subject only
@@ -41,7 +42,7 @@ const (
 	contribSilver = `{"record_id": "r1", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
 {"record_id": "r2", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:31:00Z", "analyzer_version": "v1"}
 {"record_id": "r2", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T15:00:00Z", "analyzer_version": "v2"}
-{"record_id": "r3", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
+{"record_id": "r3", "analysis_status": "analyzed", "sentiment": "positive", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
 {"record_id": "r4", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자", "환율"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
 {"record_id": "r5", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["환율"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
 {"record_id": "r6", "analysis_status": "analyzed", "sentiment": "neutral", "target_countries": ["KR"], "narrative_subjects": ["삼성전자"], "confidence": 0.9, "analyzed_at": "2026-06-23T14:30:00Z", "analyzer_version": "v1"}
@@ -203,6 +204,52 @@ func TestContributionsNarrowedBySourceSumsToTheWhole(t *testing.T) {
 	}
 	if tallied != whole.Basis.Total || fetched != whole.Basis.Total {
 		t.Fatalf("per-source counts sum to %d (fetched %d), whole is %d", tallied, fetched, whole.Basis.Total)
+	}
+}
+
+// AC3.12 말미의 「분위기」 조건 — 목록은 그 조건으로 다시 좁혀진다. 좁혀도
+// 전체 건수는 그대로여야 하고(좁힌 수가 그 값의 전부인 것처럼 읽히면 안 된다),
+// 조건에 맞지 않는 기사는 한 건도 남지 않아야 한다.
+func TestContributionsNarrowedBySentimentKeepsTheWholeOnRecord(t *testing.T) {
+	dir := t.TempDir()
+	writeContributionLake(t, dir)
+
+	whole := getContributions(t, dir, "?axis=KR")
+	if len(whole.Rows) < 2 {
+		t.Fatalf("fixture must list at least two articles, got %d", len(whole.Rows))
+	}
+
+	positive := getContributions(t, dir, "?axis=KR&sentiment=positive")
+	if positive.Basis.Sentiment != "positive" {
+		t.Fatalf("narrowed response does not name its condition: %+v", positive.Basis)
+	}
+	if positive.Basis.Total != whole.Basis.Total {
+		t.Fatalf("total moved with the condition (%d != %d)", positive.Basis.Total, whole.Basis.Total)
+	}
+	if len(positive.Rows) != 1 {
+		t.Fatalf("the positive condition kept %d articles, want the one positive article", len(positive.Rows))
+	}
+	if row := positive.Rows[0]; row.Sentiment == nil || *row.Sentiment != "positive" {
+		t.Fatalf("the condition leaked %+v", row)
+	}
+
+	neutral := getContributions(t, dir, "?axis=KR&sentiment=neutral")
+	if len(neutral.Rows)+len(positive.Rows) != len(whole.Rows) {
+		t.Fatalf("the two verdicts cover %d of %d articles", len(neutral.Rows)+len(positive.Rows), len(whole.Rows))
+	}
+	for _, row := range neutral.Rows {
+		if row.Sentiment == nil || *row.Sentiment != "neutral" {
+			t.Fatalf("the condition leaked %+v", row)
+		}
+	}
+
+	// AC2.5: 분석되지 않은 기사는 네 분류와 다른 조건이다 — 이 픽스처엔 없다.
+	unanalyzed := getContributions(t, dir, "?axis=KR&sentiment=unanalyzed")
+	if len(unanalyzed.Rows) != 0 {
+		t.Fatalf("the unanalyzed condition kept %d articles", len(unanalyzed.Rows))
+	}
+	if unanalyzed.Basis.Total != whole.Basis.Total {
+		t.Fatalf("an empty condition moved the total (%d != %d)", unanalyzed.Basis.Total, whole.Basis.Total)
 	}
 }
 

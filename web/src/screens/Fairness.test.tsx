@@ -82,6 +82,7 @@ function contributions(source = ""): ContributionsResponse {
       bucket_unit: "hour",
       time_bucket: "2026-06-23T14",
       source,
+      sentiment: "",
       raw_count: ARTICLES.length,
       total: ARTICLES.length,
       listed: rows.length,
@@ -456,6 +457,98 @@ it("narrows the list by collector with a fresh request", async () => {
   }
   // 좁혀도 전체 건수는 그대로 적힌다 — 좁힌 수가 그 값의 전부인 것처럼 읽히면 안 된다.
   expect(container.querySelector(".art-count")?.textContent).toContain(`목록 ${ARTICLES.length}건`);
+});
+
+// AC3.12 말미의 「분위기」 조건 — 서버가 그 조건으로 목록을 다시 좁힌다.
+const SENTIMENT_ARTICLES: ContributionsResponse["rows"] = [
+  {
+    record_id: "r-pos",
+    source_id: "kr_wire",
+    title: "긍정 기사",
+    source_url: "https://wire.example/p",
+    collected_at: "2026-06-23T14:05:00Z",
+    body_hash: "p",
+    body_available: true,
+    body_duplicate: false,
+    body_shares: 1,
+    sentiment: "positive",
+  },
+  {
+    record_id: "r-neu",
+    source_id: "kr_wire",
+    title: "중립 기사",
+    source_url: "https://wire.example/n",
+    collected_at: "2026-06-23T14:10:00Z",
+    body_hash: "n",
+    body_available: true,
+    body_duplicate: false,
+    body_shares: 1,
+    sentiment: "neutral",
+  },
+  {
+    record_id: "r-ana",
+    source_id: "kr_daily",
+    title: "미분석 기사",
+    source_url: "https://daily.example/a",
+    collected_at: "2026-06-23T14:40:00Z",
+    body_hash: "a",
+    body_available: true,
+    body_duplicate: false,
+    body_shares: 1,
+    sentiment: null,
+    analysis_status: "unanalyzed",
+  },
+];
+
+function sentimentContributions(url: string): ContributionsResponse {
+  const want = new URL(url, "http://x").searchParams.get("sentiment") ?? "";
+  const rows = want
+    ? SENTIMENT_ARTICLES.filter((r) => (want === "unanalyzed" ? !r.sentiment : r.sentiment === want))
+    : SENTIMENT_ARTICLES;
+  return {
+    basis: {
+      axis: "KR",
+      subject: SKEWED.subject,
+      bucket_unit: "hour",
+      time_bucket: "2026-06-23T14",
+      source: "",
+      sentiment: want,
+      raw_count: SENTIMENT_ARTICLES.length,
+      total: SENTIMENT_ARTICLES.length,
+      listed: rows.length,
+      analyzer_version: "",
+    },
+    sources: [
+      { source_id: "kr_wire", listed: 2, raw_share: 0.75, normalized_contribution: 0.1 },
+      { source_id: "kr_daily", listed: 1, raw_share: 0.25, normalized_contribution: 0.05 },
+    ],
+    concentration: { top_source_id: "kr_wire", top_share: 0.75, source_count: 2 },
+    rows,
+  };
+}
+
+it("narrows the list by sentiment with a fresh request", async () => {
+  const fetch = stubFairness(response(), sentimentContributions);
+  const { container } = renderFairness();
+
+  await waitFor(() =>
+    expect(container.querySelectorAll(".art-row").length).toBe(SENTIMENT_ARTICLES.length),
+  );
+
+  const select = container.querySelector('select[name="art-sentiment"]') as HTMLSelectElement;
+  const options = [...select.querySelectorAll("option")].map((o) => o.textContent);
+  expect(options.join(" ")).toContain("미분석");
+
+  fireEvent.change(select, { target: { value: "positive" } });
+
+  await waitFor(() => expect(container.querySelectorAll(".art-row").length).toBe(1));
+  expect(container.querySelector('[data-testid="art-sent-r-pos"]')).toBeTruthy();
+  expect(container.querySelector('[data-testid="art-sent-r-neu"]')).toBeNull();
+
+  const note = container.querySelector('[data-testid="art-active-filter"]');
+  expect(note?.textContent).toContain("분위기");
+  expect(note?.textContent).toContain("긍정");
+  expect(requested(fetch, "/contributions").some((u) => u.includes("sentiment=positive"))).toBe(true);
 });
 
 it("keeps only the duplicated-body rows when that filter is on", async () => {

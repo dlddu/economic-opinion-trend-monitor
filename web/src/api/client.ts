@@ -94,13 +94,21 @@ export const api = {
     ),
   spikes: (axis: AxisScope = "KR", baseline: SpikeBaseline = "7d") =>
     getJSON<SpikesResponse>(`/spikes?axis=${axis}&baseline=${baseline}`),
-  contributions: (axis: Axis = "KR", subject = "", unit = "", timeBucket = "", source = "") =>
+  contributions: (
+    axis: Axis = "KR",
+    subject = "",
+    unit = "",
+    timeBucket = "",
+    source = "",
+    sentiment = "",
+  ) =>
     getJSON<ContributionsResponse>(
       `/contributions?axis=${axis}` +
         (subject ? `&subject=${encodeURIComponent(subject)}` : "") +
         (unit ? `&unit=${encodeURIComponent(unit)}` : "") +
         (timeBucket ? `&time_bucket=${encodeURIComponent(timeBucket)}` : "") +
-        (source ? `&source=${encodeURIComponent(source)}` : ""),
+        (source ? `&source=${encodeURIComponent(source)}` : "") +
+        (sentiment ? `&sentiment=${encodeURIComponent(sentiment)}` : ""),
     ),
   sourceContributions: (axis: Axis = "KR", subject = "", unit = "", timeBucket = "") =>
     getJSON<SourceContributionsResponse>(
