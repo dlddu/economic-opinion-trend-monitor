@@ -211,6 +211,7 @@ export interface ContributionsResponse {
     bucket_unit: string;
     time_bucket: string;
     source: string;
+    sentiment: string;
     raw_count: number;
     total: number;
     listed: number;
