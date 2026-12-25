@@ -53,6 +53,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/spikes", h.fromGold(h.spikes))
 	mux.HandleFunc("GET /api/contributions", h.fromIndex(h.contributions))
 	mux.HandleFunc("GET /api/source-contributions", h.fromGold(h.sourceContributions))
+	mux.HandleFunc("GET /api/source-matrix", h.fromGold(h.sourceMatrix))
 	mux.HandleFunc("GET /api/trace", h.fromIndex(h.trace))
 	mux.HandleFunc("GET /api/reprocess", h.fromIndex(h.reprocess))
 	mux.HandleFunc("GET /api/debug", h.fromIndex(h.debug))

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { INDEX_NOT_READY, errorText } from "../api/indexState";
@@ -9,6 +9,7 @@ import type {
   FairnessResponse,
   FairnessRow,
   SourceContributionsResponse,
+  SourceMatrixResponse,
   SpikeBaseline,
   SpikeRow,
   SpikesResponse,
@@ -94,12 +95,21 @@ export function Fairness() {
   const [data, setData] = useState<FairnessResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spikes, setSpikes] = useState<SpikesResponse | null>(null);
-  const [source, setSource] = useState<string>(ALL_SOURCES);
+  const urlSource = params.get("source_id") ?? ALL_SOURCES;
+  const [source, setSource] = useState<string>(urlSource);
   const [dupOnly, setDupOnly] = useState(false);
   const [contrib, setContrib] = useState<ContributionsResponse | null>(null);
   const [contribError, setContribError] = useState<string | null>(null);
   const [split, setSplit] = useState<SourceContributionsResponse | null>(null);
   const [splitError, setSplitError] = useState<string | null>(null);
+  // AC3.11: 소스 × 서술 대상 비율 표. 표는 여정의 첫 단계(표를 연다)에
+  // 맞춰 눌러서 연다 — 여는 순간에 한 번 읽으면 그때의 버킷이 그대로 남는다.
+  const [matrix, setMatrix] = useState<SourceMatrixResponse | null>(null);
+  const [matrixError, setMatrixError] = useState<string | null>(null);
+  const [matrixMode, setMatrixMode] = useState<"share" | "count">("share");
+  const [matrixOrder, setMatrixOrder] = useState<"source" | "articles">("source");
+  const [matrixColumn, setMatrixColumn] = useState<string>("");
+  const [matrixFold, setMatrixFold] = useState<string[]>([]);
   // AC3.12: 기사를 열면 보존 원문 전체 · 원문 링크 · 분석 결과 · 판단 근거를
   // 함께 보여 준다 — 목록을 떠나지 않고 그 자리에서 읽는다.
   const [openArticle, setOpenArticle] = useState<string | null>(null);
@@ -131,7 +141,7 @@ export function Fairness() {
     let active = true;
     setData(null);
     setError(null);
-    setSource(ALL_SOURCES);
+    setSource(urlSource);
     api
       .fairness(axis, wantedUnit, wantedBucket)
       .then((d) => active && setData(d))
@@ -139,7 +149,7 @@ export function Fairness() {
     return () => {
       active = false;
     };
-  }, [axis, wantedUnit, wantedBucket]);
+  }, [axis, wantedUnit, wantedBucket, urlSource]);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +164,36 @@ export function Fairness() {
   }, [axis, baseline]);
 
   const axisDef = AXES.find((a) => a.id === axis) ?? AXES[0];
+
+  function openMatrix() {
+    if (matrix || matrixError) return;
+    api
+      .sourceMatrix()
+      .then((d) => setMatrix(d))
+      .catch((e: unknown) => setMatrixError(errorText(e)));
+  }
+
+  // 열은 전체 언급 합이 큰 순서로 세운다 — 어느 대상이 이 표의 무게중심인지
+  // 먼저 보이게 하려는 것이고, 그 순서를 독자가 바꿀 수도 있다.
+  const matrixColumns = matrix
+    ? [...matrix.subjects].sort((a, b) => {
+        if (a === matrixColumn || b === matrixColumn) {
+          if (a === b) return 0;
+          return a === matrixColumn ? -1 : 1;
+        }
+        const total = (subject: string) =>
+          matrix.rows.reduce((sum, row) => sum + (row.cells.find((c) => c.subject === subject)?.raw_count ?? 0), 0);
+        return total(b) - total(a);
+      })
+    : [];
+  const matrixRows = matrix
+    ? [...matrix.rows].sort((a, b) =>
+        matrixOrder === "articles" ? b.article_count - a.article_count : a.source_id.localeCompare(b.source_id),
+      )
+    : [];
+  const matrixAxes = matrix
+    ? [...new Set(matrix.rows.map((row) => row.axis))].sort((a, b) => a.localeCompare(b))
+    : [];
   const unitLabel = data ? (UNIT_LABEL[data.basis.bucket_unit] ?? data.basis.bucket_unit) : "";
 
   // 순위는 세는 방식을 따라간다 — 그래야 "정규화하면 순위가 유지되나?" 라는
@@ -549,6 +589,162 @@ export function Fairness() {
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* AC3.11 — 소스 × 서술 대상 비율 표. 행 = 수집원, 열 = 서술 대상,
+              셀 = 그 수집원 안에서 그 대상이 차지한 비율(행 합 100%). */}
+          <div className="card mx-card">
+            <div className="card-h">
+              <h3>소스 × 대상 비율 표</h3>
+              <span className="sub">
+                모든 축 · 행 = 수집원 · 열 = 서술 대상 · 셀 = 그 수집원 안에서 그 대상이 차지한 비율
+              </span>
+              <div className="r">
+                {!matrix && !matrixError && (
+                  <button type="button" className="btn sm" data-testid="mx-open" onClick={openMatrix}>
+                    표 열기
+                  </button>
+                )}
+                {matrix && (
+                  <span className="tag">
+                    {matrix.basis.time_bucket} · 수집원 {matrix.rows.length}개 · 대상 {matrix.subjects.length}개
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="card-b">
+              {matrixError && (
+                <div className="note">
+                  <div>
+                    <b>API 오류:</b> {matrixError}
+                  </div>
+                </div>
+              )}
+              {matrix && (
+                <>
+                  <div className="mx-bar">
+                    <button
+                      type="button"
+                      className={`btn sm${matrixMode === "share" ? " on" : ""}`}
+                      data-testid="mx-mode-share"
+                      onClick={() => setMatrixMode("share")}
+                    >
+                      비율
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn sm${matrixMode === "count" ? " on" : ""}`}
+                      data-testid="mx-mode-count"
+                      onClick={() => setMatrixMode("count")}
+                    >
+                      건수
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      data-testid="mx-order-articles"
+                      onClick={() => setMatrixOrder(matrixOrder === "articles" ? "source" : "articles")}
+                    >
+                      {matrixOrder === "articles" ? "수집원순" : "기사 수순"}
+                    </button>
+                    <span className="mx-hint">
+                      셀이 0 이어도 0% 로 칠하지 않습니다 — 수집 없음은 따로 적습니다.
+                    </span>
+                  </div>
+                  <div className="mx-wrap">
+                    <table className="mx-table">
+                      <thead>
+                        <tr>
+                          <th className="mx-left">수집원</th>
+                          <th className="mx-left">기사 수</th>
+                          {matrixColumns.map((subject) => (
+                            <th key={subject}>
+                              <button
+                                type="button"
+                                className="mx-sort"
+                                data-testid={`mx-col-${subject}`}
+                                onClick={() => setMatrixColumn(matrixColumn === subject ? "" : subject)}
+                              >
+                                {subject}
+                              </button>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matrixAxes.map((axisName) => (
+                          <Fragment key={axisName}>
+                            <tr className="mx-axis">
+                              <td className="mx-left" colSpan={2 + matrixColumns.length}>
+                                <button
+                                  type="button"
+                                  data-testid={`mx-axis-${axisName}`}
+                                  onClick={() =>
+                                    setMatrixFold(
+                                      matrixFold.includes(axisName)
+                                        ? matrixFold.filter((a) => a !== axisName)
+                                        : [...matrixFold, axisName],
+                                    )
+                                  }
+                                >
+                                  {axisName} · {matrixRows.filter((row) => row.axis === axisName).length}개 수집원 ·{" "}
+                                  {matrixFold.includes(axisName) ? "펼치기" : "접기"}
+                                </button>
+                              </td>
+                            </tr>
+                            {!matrixFold.includes(axisName) &&
+                              matrixRows
+                                .filter((row) => row.axis === axisName)
+                                .map((row) => (
+                                  <tr
+                                    key={row.source_id}
+                                    className={row.below_min_sample ? "mx-dim" : ""}
+                                    data-testid={`mx-row-${row.source_id}`}
+                                  >
+                                    <td className="mx-left mono">{row.source_id}</td>
+                                    <td className="mx-left mono">
+                                      {row.no_articles ? "수집 없음" : `${row.article_count}건`}
+                                    </td>
+                                    {matrixColumns.map((subject) => {
+                                      const cell = row.cells.find((c) => c.subject === subject);
+                                      if (row.no_articles) {
+                                        return (
+                                          <td key={subject} className="mx-none">
+                                            수집 없음
+                                          </td>
+                                        );
+                                      }
+                                      if (!cell || cell.raw_count === 0) {
+                                        return <td key={subject}>·</td>;
+                                      }
+                                      return (
+                                        <td key={subject}>
+                                          <Link
+                                            to={`/fairness?axis=${encodeURIComponent(row.axis)}&subject=${encodeURIComponent(
+                                              subject,
+                                            )}&source_id=${encodeURIComponent(row.source_id)}`}
+                                            data-testid={`mx-cell-${row.source_id}-${subject}`}
+                                          >
+                                            {matrixMode === "share" ? pct(cell.share) : `${cell.raw_count}건`}
+                                          </Link>
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                ))}
+                          </Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="src-lede">
+                    셀은 <b>그 수집원 안에서</b> 그 대상이 차지한 비율이라 한 행이 100% 로 합쳐집니다.
+                    수집원 간 가중이 없어 다른 화면의 정규화 비율과 직접 비교하지 않습니다. 기사 수가{" "}
+                    {matrix.basis.min_sample}건 미만인 행은 흐리게 표시했습니다.
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
