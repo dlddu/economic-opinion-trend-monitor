@@ -19,6 +19,7 @@ from econ_aggregation.aggregate import (
     axis_sentiment,
     axis_windows,
     count_articles,
+    subject_sentiment,
     subject_trends,
     subject_windows,
     window_articles,
@@ -125,6 +126,11 @@ def _aggregate(
         (row for unit in BUCKET_UNITS for row in subject_trends(counts[unit], unit)),
     )
     n_sent = store.write_records(domain.GOLD, domain.DS_AXIS_SENTIMENT, sentiment)
+    n_subject_sent = store.write_records(
+        domain.GOLD,
+        domain.DS_SUBJECT_SENTIMENT,
+        (row for unit in BUCKET_UNITS for row in subject_sentiment(picks.articles(unit), unit)),
+    )
     n_contrib = store.write_records(
         domain.GOLD,
         domain.DS_SUBJECT_SOURCE_CONTRIBUTION,
@@ -135,7 +141,7 @@ def _aggregate(
 
     print(
         f"aggregation: read {n_chosen} silver (joined to {n_bronze} bronze), "
-        f"wrote {n_trend} subject_trend + {n_sent} axis_sentiment "
+        f"wrote {n_trend} subject_trend + {n_sent} axis_sentiment + {n_subject_sent} subject_sentiment "
         f"+ {n_contrib} subject_source_contribution + {n_picks} article_pick "
         f"+ {n_window} subject_window gold records "
         f"across {len(BUCKET_UNITS)} bucket units ({', '.join(BUCKET_UNITS)})"

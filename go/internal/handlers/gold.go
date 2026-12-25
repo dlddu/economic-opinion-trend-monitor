@@ -31,6 +31,11 @@ type goldSource interface {
 		ctx context.Context, axis string, unit gen.BucketUnit, bucket, subject string,
 	) ([]gen.SubjectSourceContribution, error)
 	axisSentiments(ctx context.Context) ([]gen.AxisSentiment, error)
+	// subjectSentiments returns the subject_sentiment rows of axis and unit, in file order.
+	// An empty subject matches every subject; an empty source matches the pooled row.
+	subjectSentiments(
+		ctx context.Context, axis string, unit gen.BucketUnit, subject, source string,
+	) ([]gen.SubjectSentiment, error)
 	// subjectWindows returns the subject_window rows of axis and range, both periods, in file order.
 	subjectWindows(ctx context.Context, axis, rng string) ([]gen.SubjectWindow, error)
 	// axisWindows returns the axis_window rows of axis and range, both periods.
@@ -70,7 +75,7 @@ func (h *Handlers) fromGold(next goldHandler) http.HandlerFunc {
 		defer snap.Release()
 		w.Header().Set("X-Gold-Source", "index")
 		w.Header().Set("X-Index-Built-At", snap.BuiltAt)
-		next(w, r, indexGold{snap.DB})
+		next(w, r, indexGold{snap.DB, h.lake})
 	}
 }
 
@@ -176,6 +181,14 @@ func (g *lakeGold) axisSentiments(context.Context) ([]gen.AxisSentiment, error) 
 	return g.lake.AxisSentiments()
 }
 
+func (g *lakeGold) subjectSentiments(
+	ctx context.Context, axis string, unit gen.BucketUnit, subject, source string,
+) ([]gen.SubjectSentiment, error) {
+	return g.lake.SubjectSentimentsWhere(ctx, func(s *gen.SubjectSentiment) bool {
+		return subjectSentimentMatches(s, axis, unit, subject, source)
+	})
+}
+
 func (g *lakeGold) subjectWindows(ctx context.Context, axis, rng string) ([]gen.SubjectWindow, error) {
 	return g.lake.SubjectWindowsWhere(ctx, func(w *gen.SubjectWindow) bool {
 		return string(w.Axis) == axis && w.Range == rng
@@ -188,13 +201,26 @@ func (g *lakeGold) axisWindows(ctx context.Context, axis, rng string) ([]gen.Axi
 	})
 }
 
-type indexGold struct{ db *sql.DB }
+type indexGold struct {
+	db *sql.DB
+	// The serving index does not carry subject_sentiment yet, so that dataset is
+	// read from the lake file in both paths until the index grows a table for it.
+	lake *store.Lake
+}
 
 func axisUnitWhere(axis string, unit gen.BucketUnit) (string, []any) {
 	if axis == "" {
 		return "bucket_unit = ?", []any{string(unit)}
 	}
 	return "axis = ? AND bucket_unit = ?", []any{axis, string(unit)}
+}
+
+func (g indexGold) subjectSentiments(
+	ctx context.Context, axis string, unit gen.BucketUnit, subject, source string,
+) ([]gen.SubjectSentiment, error) {
+	return g.lake.SubjectSentimentsWhere(ctx, func(s *gen.SubjectSentiment) bool {
+		return subjectSentimentMatches(s, axis, unit, subject, source)
+	})
 }
 
 func (g indexGold) trends(ctx context.Context, q trendQuery) ([]gen.SubjectTrend, error) {

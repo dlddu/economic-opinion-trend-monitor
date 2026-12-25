@@ -1,0 +1,80 @@
+{
+  "type": "record",
+  "name": "SubjectSentiment",
+  "namespace": "econ.gold",
+  "doc": "Gold record — per (subject, axis, bucket unit, time bucket, source) sentiment counts and the AC3.1-normalized distribution (AC3.4, AC3.6, AC3.8).",
+  "x-layer": "gold",
+  "fields": [
+    {
+      "name": "subject",
+      "type": "string",
+      "doc": "서술 대상 키 (AC3.2)."
+    },
+    {
+      "name": "axis",
+      "type": { "type": "enum", "name": "AxisScope", "symbols": ["KR", "US", "GLOBAL", "ALL"] },
+      "doc": "Source axis the articles were collected under."
+    },
+    {
+      "name": "bucket_unit",
+      "type": { "type": "enum", "name": "BucketUnit", "symbols": ["hour", "day", "week"] },
+      "doc": "Time bucket unit (AC3.3)."
+    },
+    {
+      "name": "time_bucket",
+      "type": "string",
+      "doc": "Bucket label (AC3.3)."
+    },
+    {
+      "name": "source_id",
+      "type": "string",
+      "doc": "Collection source the rows count, or _all for the row that pools every source of this (subject, axis, bucket)."
+    },
+    {
+      "name": "counts",
+      "type": {
+        "type": "record",
+        "name": "SubjectSentimentCounts",
+        "doc": "Article counts per class for this subject in this bucket; unanalyzed is counted apart (AC2.5).",
+        "fields": [
+          { "name": "positive", "type": "long" },
+          { "name": "neutral", "type": "long" },
+          { "name": "negative", "type": "long" },
+          { "name": "mixed", "type": "long" },
+          {
+            "name": "unanalyzed",
+            "type": "long",
+            "doc": "Articles mentioning this subject whose sentiment was never filled (AC2.5)."
+          },
+          { "name": "total", "type": "long", "doc": "Every article mentioning this subject in this bucket." }
+        ]
+      },
+      "doc": "Counts behind both the normalized and the raw distribution (AC3.8)."
+    },
+    {
+      "name": "distribution",
+      "type": {
+        "type": "record",
+        "name": "SubjectSentimentShare",
+        "doc": "Sentiment ratios over the analyzed items, weighted across sources the way AC3.1 weights (AC3.4); unanalyzed rides alongside as its own share of the whole.",
+        "fields": [
+          { "name": "positive", "type": "double" },
+          { "name": "neutral", "type": "double" },
+          { "name": "negative", "type": "double" },
+          { "name": "mixed", "type": "double" },
+          {
+            "name": "unanalyzed",
+            "type": "double",
+            "doc": "Share separated out from the sentiment ratios (AC2.5, AC3.4)."
+          }
+        ]
+      },
+      "doc": "Normalized distribution for this subject/bucket/source."
+    },
+    {
+      "name": "analyzed_total",
+      "type": "long",
+      "doc": "Count of analyzed items the ratios were taken over."
+    }
+  ]
+}

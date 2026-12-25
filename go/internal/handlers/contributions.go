@@ -88,7 +88,7 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 	}
 	axis := axisParam(r, "KR")
 	// The value and its articles come from one index build, so the list numbers the count beside it.
-	unit, bucket, inBucket := latestValues(r, indexGold{db}, axis, unitParam(r, ""), r.URL.Query().Get("time_bucket"))
+	unit, bucket, inBucket := latestValues(r, indexGold{db, h.lake}, axis, unitParam(r, ""), r.URL.Query().Get("time_bucket"))
 	subject := pickContributionSubject(inBucket, r.URL.Query().Get("subject"))
 	source := r.URL.Query().Get("source")
 
@@ -109,7 +109,7 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 			rows = append(rows, row)
 		}
 	}
-	parts, err := indexGold{db}.sourceContributions(ctx, axis, unit, bucket, subject)
+	parts, err := indexGold{db, h.lake}.sourceContributions(ctx, axis, unit, bucket, subject)
 	if err != nil {
 		return err
 	}
