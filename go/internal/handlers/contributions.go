@@ -59,6 +59,7 @@ type contributionsBasis struct {
 	BucketUnit      string `json:"bucket_unit"`
 	TimeBucket      string `json:"time_bucket"`
 	Source          string `json:"source"`
+	Sentiment       string `json:"sentiment"`
 	RawCount        int64  `json:"raw_count"`
 	Total           int    `json:"total"`
 	Listed          int    `json:"listed"`
@@ -91,6 +92,8 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 	unit, bucket, inBucket := latestValues(r, indexGold{db}, axis, unitParam(r, ""), r.URL.Query().Get("time_bucket"))
 	subject := pickContributionSubject(inBucket, r.URL.Query().Get("subject"))
 	source := r.URL.Query().Get("source")
+	// AC3.12 말미의 「승계된 조건(축·기간 또는 버킷·소스·분위기)」 가운데 분위기 조건.
+	sentiment := r.URL.Query().Get("sentiment")
 
 	var rawCount int64
 	for _, t := range inBucket {
@@ -105,9 +108,13 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 	}
 	rows := make([]contributionRow, 0, len(all))
 	for _, row := range all {
-		if source == "" || row.SourceID == source {
-			rows = append(rows, row)
+		if source != "" && row.SourceID != source {
+			continue
 		}
+		if sentiment != "" && !matchesSentiment(row, sentiment) {
+			continue
+		}
+		rows = append(rows, row)
 	}
 	parts, err := indexGold{db}.sourceContributions(ctx, axis, unit, bucket, subject)
 	if err != nil {
@@ -123,6 +130,7 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 			BucketUnit:      string(unit),
 			TimeBucket:      bucket,
 			Source:          source,
+			Sentiment:       sentiment,
 			RawCount:        rawCount,
 			Total:           len(all),
 			Listed:          len(rows),
@@ -133,6 +141,18 @@ func (h *Handlers) contributions(w http.ResponseWriter, r *http.Request, db *sql
 		Rows:          rows,
 	})
 	return nil
+}
+
+// matchesSentiment narrows the list by the article's own verdict. AC3.12 lets
+// the reader open the list under a carried-over condition, and sentiment is one
+// of those conditions, so the condition is answered on the row the badge shows.
+// AC2.5 keeps "not analyzed" a real outcome, so an unanalyzed article is
+// reachable as its own condition instead of being folded into a class.
+func matchesSentiment(row contributionRow, want string) bool {
+	if want == "unanalyzed" {
+		return row.Sentiment == nil
+	}
+	return row.Sentiment != nil && *row.Sentiment == want
 }
 
 // pickedArticles lists newest first because the reader came here from a spike.

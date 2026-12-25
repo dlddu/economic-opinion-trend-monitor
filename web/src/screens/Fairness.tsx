@@ -76,11 +76,19 @@ function sentimentBadge(sentiment: string): string {
   return "b-neu";
 }
 
+// AC2.5: 분석되지 않은 기사는 네 분류와 다른 조건으로 조회된다.
+function sentimentConditionLabel(sentiment: string): string {
+  if (sentiment === "unanalyzed") return "미분석";
+  return sentimentLabel(sentiment);
+}
+
 function axisFrom(value: string | null): Axis {
   return value === "US" || value === "GLOBAL" ? value : "KR";
 }
 
 const ALL_SOURCES = "";
+// AC3.12 말미의 분위기 조건 — 이 조건으로 목록을 좁히는 건 서빙이 한다.
+const ALL_SENTIMENTS = "";
 
 export function Fairness() {
   const [params, setParams] = useSearchParams();
@@ -95,6 +103,7 @@ export function Fairness() {
   const [error, setError] = useState<string | null>(null);
   const [spikes, setSpikes] = useState<SpikesResponse | null>(null);
   const [source, setSource] = useState<string>(ALL_SOURCES);
+  const [sentiment, setSentiment] = useState<string>(ALL_SENTIMENTS);
   const [dupOnly, setDupOnly] = useState(false);
   const [contrib, setContrib] = useState<ContributionsResponse | null>(null);
   const [contribError, setContribError] = useState<string | null>(null);
@@ -125,6 +134,7 @@ export function Fairness() {
   function setPicked(subject: string) {
     writeParams({ subject });
     setSource(ALL_SOURCES);
+    setSentiment(ALL_SENTIMENTS);
   }
 
   useEffect(() => {
@@ -132,6 +142,7 @@ export function Fairness() {
     setData(null);
     setError(null);
     setSource(ALL_SOURCES);
+    setSentiment(ALL_SENTIMENTS);
     api
       .fairness(axis, wantedUnit, wantedBucket)
       .then((d) => active && setData(d))
@@ -177,13 +188,13 @@ export function Fairness() {
     setContrib(null);
     setContribError(null);
     api
-      .contributions(axis, subject, bucketUnit, bucket, source)
+      .contributions(axis, subject, bucketUnit, bucket, source, sentiment)
       .then((d) => active && setContrib(d))
       .catch((e: unknown) => active && setContribError(errorText(e)));
     return () => {
       active = false;
     };
-  }, [axis, subject, bucket, bucketUnit, source]);
+  }, [axis, subject, bucket, bucketUnit, source, sentiment]);
 
   useEffect(() => {
     if (!subject || !bucket) return;
@@ -566,11 +577,29 @@ export function Fairness() {
               </div>
             </div>
             <div className="card-b">
-              {source !== ALL_SOURCES && (
+              {(source !== ALL_SOURCES || sentiment !== ALL_SENTIMENTS) && (
                 <div className="note art-active" data-testid="art-active-filter">
                   <div>
-                    <b>적용 중 필터:</b> 수집원 <span className="mono">{source}</span> · {articles.length}건만 보입니다.{" "}
-                    <button type="button" className="btn sm" onClick={() => setSource(ALL_SOURCES)}>
+                    <b>적용 중 필터:</b>{" "}
+                    {source !== ALL_SOURCES && (
+                      <>
+                        수집원 <span className="mono">{source}</span> ·{" "}
+                      </>
+                    )}
+                    {sentiment !== ALL_SENTIMENTS && (
+                      <>
+                        분위기 <span className="mono">{sentimentConditionLabel(sentiment)}</span> ·{" "}
+                      </>
+                    )}
+                    {articles.length}건만 보입니다.{" "}
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => {
+                        setSource(ALL_SOURCES);
+                        setSentiment(ALL_SENTIMENTS);
+                      }}
+                    >
                       필터 해제
                     </button>
                   </div>
@@ -590,6 +619,21 @@ export function Fairness() {
                         {sc.source_id} ({sc.listed}건)
                       </option>
                     ))}
+                  </select>
+                </label>
+                <label className="fld">
+                  <span className="fl">분위로 좁히기</span>
+                  <select
+                    name="art-sentiment"
+                    value={sentiment}
+                    onChange={(e) => setSentiment(e.target.value)}
+                  >
+                    <option value={ALL_SENTIMENTS}>전체 ({contrib?.basis.total ?? 0}건)</option>
+                    <option value="positive">긍정</option>
+                    <option value="neutral">중립</option>
+                    <option value="negative">부정</option>
+                    <option value="mixed">혼합</option>
+                    <option value="unanalyzed">미분석</option>
                   </select>
                 </label>
                 <label className="chk art-dup">
