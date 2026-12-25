@@ -85,7 +85,13 @@ export const api = {
     ),
   // The axis is a query parameter, not a client-side filter: the comparison
   // bucket is chosen over all axes, so the server has to see them all.
-  sentiment: (axis: Axis = "KR") => getJSON<SentimentResponse>(`/sentiment?axis=${axis}`),
+  sentiment: (axis: Axis = "KR", subject?: string, unit?: string, sourceId?: string) =>
+    getJSON<SentimentResponse>(
+      `/sentiment?axis=${axis}` +
+        (subject ? `&subject=${encodeURIComponent(subject)}` : "") +
+        (unit ? `&unit=${unit}` : "") +
+        (sourceId ? `&source_id=${encodeURIComponent(sourceId)}` : ""),
+    ),
   fairness: (axis: Axis = "KR", unit = "", timeBucket = "") =>
     getJSON<FairnessResponse>(
       `/fairness?axis=${axis}` +

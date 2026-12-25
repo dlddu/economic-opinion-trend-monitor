@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { fairnessPath } from "./fairnessPath";
 import { api } from "../api/client";
 import type {
@@ -8,6 +8,8 @@ import type {
   SentimentDistribution,
   SentimentPoint,
   SentimentResponse,
+  SubjectSentimentPoint,
+  SubjectSentimentShare,
 } from "../api/types";
 import { MapStrip } from "../shell/MapStrip";
 
@@ -95,20 +97,43 @@ export function Sentiment() {
   const [error, setError] = useState<string | null>(null);
   const [splitUnanalyzed, setSplitUnanalyzed] = useState(true);
   const [bucket, setBucket] = useState<string | null>(null);
+  // The subject view (JRN-subject-sentiment): which subject, which bucket unit, and
+  // whether the source condition the entry path carried is still applied. The source
+  // condition arrives in the URL — it is inherited, not chosen here.
+  const [subject, setSubject] = useState<string | null>(null);
+  const [unit, setUnit] = useState<string>("day");
+  const [mode, setMode] = useState<"norm" | "raw">("norm");
+  const [search] = useSearchParams();
+  const sourceId = search.get("source_id") ?? "";
+  const [sourceOn, setSourceOn] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const loaded = useRef(false);
 
   useEffect(() => {
     let active = true;
-    setData(null);
     setError(null);
     setBucket(null);
+    if (!loaded.current) {
+      setData(null);
+    }
+    setReloading(true);
     api
-      .sentiment(axis)
-      .then((d) => active && setData(d))
-      .catch((e: unknown) => active && setError(String(e)));
+      .sentiment(axis, subject ?? undefined, unit, sourceOn ? sourceId : "")
+      .then((d) => {
+        if (!active) return;
+        loaded.current = true;
+        setData(d);
+        setReloading(false);
+      })
+      .catch((e: unknown) => {
+        if (!active) return;
+        setError(String(e));
+        setReloading(false);
+      });
     return () => {
       active = false;
     };
-  }, [axis]);
+  }, [axis, subject, unit, sourceOn, sourceId]);
 
   const axisDef = AXES.find((a) => a.id === axis) ?? AXES[0];
   const selected = data ? (data.by_axis.find((r) => r.axis === data.axis) ?? null) : null;
@@ -167,6 +192,19 @@ export function Sentiment() {
       {data && aggregated && (
         <>
           <div className="grid g-12">
+            <SubjectPanel
+              data={data}
+              subject={subject}
+              onSubject={setSubject}
+              unit={unit}
+              onUnit={setUnit}
+              mode={mode}
+              onMode={setMode}
+              sourceId={sourceId}
+              sourceOn={sourceOn}
+              onSource={setSourceOn}
+              reloading={reloading}
+            />
             <div className="card col-5">
               <div className="card-h">
                 <h3>분위기 구성</h3>
@@ -693,5 +731,345 @@ function SentimentVolume({ series, unit }: { series: SentimentPoint[]; unit: str
         </span>
       </div>
     </div>
+  );
+}
+
+// The subject view (JRN-subject-sentiment · AC3.4·AC3.6·AC3.8 · AC2.5): one
+// subject's distribution, the buckets it moved through, the source condition it
+// inherited and the 정규화 전/후 switch. The unanalyzed share rides alongside in
+// both modes and never joins the four classes, and a bucket under the minimum
+// sample says 「표본 부족」 instead of a ratio nobody should read.
+function SubjectPanel({
+  data,
+  subject,
+  onSubject,
+  unit,
+  onUnit,
+  mode,
+  onMode,
+  sourceId,
+  sourceOn,
+  onSource,
+  reloading,
+}: {
+  data: SentimentResponse;
+  subject: string | null;
+  onSubject: (s: string) => void;
+  unit: string;
+  onUnit: (u: string) => void;
+  mode: "norm" | "raw";
+  onMode: (m: "norm" | "raw") => void;
+  sourceId: string;
+  sourceOn: boolean;
+  onSource: (on: boolean) => void;
+  reloading: boolean;
+}) {
+  const summary = data.subject;
+  const series = data.subject_series ?? [];
+  const subjects = data.subjects ?? [];
+  const dist: SubjectSentimentShare | null = summary
+    ? mode === "raw"
+      ? summary.raw_distribution
+      : summary.distribution
+    : null;
+  const raw = summary ? summary.raw_distribution : null;
+  const norm = summary ? summary.distribution : null;
+  // 두 분포가 얼마나 갈리는지 — 크게 갈리면 이유를 보라는 안내를 띄운다.
+  const spread =
+    dist && raw && norm
+      ? Math.max(...CLASSES.map((c) => Math.abs(dist[c.key] - raw[c.key])))
+      : 0;
+  const diverged = mode === "raw" && spread >= 0.1;
+  const thin = series.filter((p) => p.analyzed_total < MIN_SAMPLE).length;
+  const axisLabel = AXES.find((a) => a.id === data.axis)?.label ?? data.axis;
+  const R = 42;
+  const C = 2 * Math.PI * R;
+  let offset = 0;
+  const arcs = CLASSES.map((c) => {
+    const share = dist ? dist[c.key] : 0;
+    const arc = { ...c, share, dash: share * C, offset };
+    offset += share * C;
+    return arc;
+  });
+
+  return (
+    <div className="card col-12 sent-subject-card">
+      <div className="card-h">
+        <h3>서술 대상 분위기</h3>
+        <span className="sub">{UNIT_LABEL[unit] ?? unit} 단위</span>
+        <div className="r">
+          <span
+            className={mode === "norm" ? "norm-flag" : "raw-flag"}
+            data-role="sent-flag"
+          >
+            {mode === "norm" ? "▣ 정규화 분포" : "▣ 원시 분포"}
+          </span>
+        </div>
+      </div>
+      <div className="card-b">
+        <div className="sent-controls">
+          <label className="sent-ctl">
+            <span className="seclabel">서술 대상</span>
+            <select
+              data-role="sent-subject"
+              name="sent-subject"
+              value={subject ?? summary?.subject ?? ""}
+              onChange={(e) => onSubject(e.target.value)}
+            >
+              {subjects.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="sent-ctl" data-role="sent-unit" role="radiogroup" aria-label="집계 단위">
+            <span className="seclabel">집계 단위</span>
+            {(["hour", "day", "week"] as const).map((u) => (
+              <label key={u}>
+                <input
+                  type="radio"
+                  name="sent-unit"
+                  value={u}
+                  checked={unit === u}
+                  onChange={() => onUnit(u)}
+                />{" "}
+                {UNIT_LABEL[u]}
+              </label>
+            ))}
+          </div>
+
+          <div className="sent-ctl" data-role="sent-norm" role="radiogroup" aria-label="정규화 전/후">
+            <span className="seclabel">정규화 전/후</span>
+            <label>
+              <input
+                type="radio"
+                name="sent-norm"
+                value="norm"
+                checked={mode === "norm"}
+                onChange={() => onMode("norm")}
+              />{" "}
+              정규화
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="sent-norm"
+                value="raw"
+                checked={mode === "raw"}
+                onChange={() => onMode("raw")}
+              />{" "}
+              원시(기사 수 그대로)
+            </label>
+          </div>
+
+          <label className="sent-ctl">
+            <span className="seclabel">출처 조건</span>
+            <input
+              type="checkbox"
+              data-role="sent-source"
+              name="sent-source"
+              checked={sourceOn}
+              onChange={(e) => onSource(e.target.checked)}
+            />{" "}
+            출처 조건 유지
+          </label>
+        </div>
+
+        <p className="sent-inherit" data-role="sent-inherit">
+          승계된 조건: {axisLabel} · {UNIT_LABEL[unit] ?? unit} 단위 ·{" "}
+          {sourceOn && sourceId ? sourceId : "전체 출처"}
+          {summary ? <> · {summary.subject}</> : null}
+        </p>
+
+        {dist && summary ? (
+          <>
+            <div className="sent-donut-row">
+              <svg
+                viewBox="0 0 120 120"
+                width="128"
+                height="128"
+                className="sent-donut"
+                role="img"
+                aria-label={`${summary.subject} 분위기 구성`}
+              >
+                <g transform="rotate(-90 60 60)">
+                  <circle cx="60" cy="60" r={R} fill="none" stroke="var(--line)" strokeWidth="16" />
+                  {arcs.map((a) => (
+                    <circle
+                      key={a.cls}
+                      data-cls={a.cls}
+                      cx="60"
+                      cy="60"
+                      r={R}
+                      fill="none"
+                      stroke={a.color}
+                      strokeWidth="16"
+                      strokeDasharray={`${a.dash.toFixed(2)} ${(C - a.dash).toFixed(2)}`}
+                      strokeDashoffset={(-a.offset).toFixed(2)}
+                    />
+                  ))}
+                </g>
+                <text className="sent-donut-v" x="60" y="58" textAnchor="middle">
+                  {summary.analyzed_total}
+                </text>
+                <text className="sent-donut-l" x="60" y="74" textAnchor="middle">
+                  분석 완료
+                </text>
+              </svg>
+
+              <div className="sent-donut-kv" data-role="donut-kv">
+                {arcs.map((a) => (
+                  <div className="kv" key={a.cls}>
+                    <span className="k">
+                      <span className="d" style={{ background: a.color }} />
+                      {a.label}
+                    </span>
+                    <span className="v" data-cls={a.cls}>
+                      {pct(a.share)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="sent-na" data-cls={UNANALYZED.cls}>
+              <span className="d" style={{ background: UNANALYZED.color }} />
+              미분석 <b data-role="na-pct">{pct(dist.unanalyzed)}</b> — 위 네 비율은 이 몫을 뺀{" "}
+              <b>분석 완료분</b> 기준입니다.
+            </div>
+
+            {dist.unanalyzed >= UNANALYZED_NOTICE && (
+              <div className="note sent-warn" data-role="unanalyzed-warning">
+                <div>
+                  미분석 비중이 {pct(dist.unanalyzed, 0)}입니다. 이 대상의 분위기는 구성 변화가 만든
+                  착시일 수 있으니 해석을 보류하세요. <span className="mono trend-ac">AC2.5</span>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="note sent-absent" data-role="no-subject">
+            <div>
+              이 대상의 분위기 집계가 없습니다 — 0%로 그리면 「모두 중립」처럼 읽히므로 비워 둡니다.
+            </div>
+          </div>
+        )}
+
+        {reloading && (
+          <div className="note" data-role="tl-reloading">
+            <div>선택한 단위로 다시 집계하는 중…</div>
+          </div>
+        )}
+
+        {series.length > 0 ? (
+          <>
+            <SubjectTimeline series={series} unit={unit} mode={mode} />
+            {thin > 0 && (
+              <div className="note" data-role="sm-warn">
+                <div>
+                  <b>표본이 부족한 구간이 {thin}개 있습니다.</b> 분석 완료 {MIN_SAMPLE}건 미만 구간은
+                  비율 대신 「표본 부족」 으로 표기합니다 — 그 구간의 비율 변화는 읽지 마세요.
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="note sent-absent" data-role="series-empty">
+            <div>이 단위의 버킷이 없습니다 — 다른 단위나 다른 축에는 있을 수 있습니다.</div>
+          </div>
+        )}
+
+        {diverged && summary && (
+          <div className="note" data-role="diff-note">
+            <div>
+              정규화 전/후의 분포가 크게 갈립니다 — 기사 수가 많은 한 출처가 끌고 간 것일 수
+              있습니다. 그 출처의 구성을 보세요.{" "}
+              <Link className="btn sm" to={fairnessPath(data.axis, summary.subject)}>
+                이 대상의 기여 기사 목록 →
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The subject's buckets (AC3.3): one stacked bar per bucket, the four classes and
+// 미분석 scaled into one bar of 100%, and the analyzed count under the tick. A bucket
+// under the minimum sample says 「표본 부족」 rather than a ratio nobody should read.
+function SubjectTimeline({
+  series,
+  unit,
+  mode,
+}: {
+  series: SubjectSentimentPoint[];
+  unit: string;
+  mode: "norm" | "raw";
+}) {
+  const VIEW_W = 740;
+  const VIEW_H = 200;
+  const PLOT_L = 40;
+  const PLOT_R = 724;
+  const TOP = 14;
+  const BASELINE = 164;
+  const height = BASELINE - TOP;
+  const span = (PLOT_R - PLOT_L) / series.length;
+  const barW = Math.min(46, span * 0.62);
+
+  return (
+    <svg
+      viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+      width="100%"
+      className="sent-chart"
+      role="img"
+      aria-label="서술 대상 분위기 추세"
+      data-role="tl-chart"
+    >
+      <line className="gridline zero" x1={PLOT_L} y1={BASELINE} x2={PLOT_R} y2={BASELINE} />
+      {series.map((p, i) => {
+        const cx = PLOT_L + span * (i + 0.5);
+        const d = mode === "raw" ? p.raw_distribution : p.distribution;
+        const analyzed = 1 - d.unanalyzed;
+        let y = TOP;
+        const thin = p.analyzed_total < MIN_SAMPLE;
+        return (
+          <g key={p.time_bucket} data-subject-bucket={p.time_bucket}>
+            {CLASSES.map((c) => {
+              const share = d[c.key] * analyzed;
+              const h = share * height;
+              const rect = (
+                <rect
+                  key={c.cls}
+                  data-cls={c.cls}
+                  className={thin ? "thin" : undefined}
+                  x={(cx - barW / 2).toFixed(2)}
+                  y={y.toFixed(2)}
+                  width={barW.toFixed(2)}
+                  height={Math.max(h, 0).toFixed(2)}
+                  fill={c.color}
+                />
+              );
+              y += h;
+              return rect;
+            })}
+            {thin && (
+              <text className="axlab" x={cx} y={TOP + height / 2} textAnchor="middle"
+                    style={{ fill: "var(--ink)" }}>
+                표본 부족
+              </text>
+            )}
+            <text className="axlab" x={cx} y={BASELINE + 18} textAnchor="middle">
+              {bucketTick(p.time_bucket, unit)}
+            </text>
+            <text className="axlab" x={cx} y={BASELINE + 32} textAnchor="middle">
+              {p.analyzed_total}건
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }

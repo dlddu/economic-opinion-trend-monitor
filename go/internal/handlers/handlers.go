@@ -150,6 +150,133 @@ type sentimentResponse struct {
 	Basis  sentimentBasis     `json:"basis"`
 	Series []sentimentPoint   `json:"series"`
 	ByAxis []sentimentAxisRow `json:"by_axis"`
+	// Subjects lists what the subject picker offers, Subject is the selected
+	// subject's period view, and SubjectSeries its buckets (AC3.6, AC3.8).
+	Subjects      []string                 `json:"subjects"`
+	Subject       *subjectSentimentSummary `json:"subject"`
+	SubjectSeries []subjectSentimentPoint  `json:"subject_series"`
+	SubjectUnit   string                   `json:"subject_unit"`
+}
+
+// allSources is the source_id of the pooled subject_sentiment row: every source of
+// that subject in that bucket, counted together and weighted the way AC3.1 weights.
+const allSources = "_all"
+
+// subjectSentimentPoint is one bucket of one subject. Distribution is the normalized
+// share the aggregation computed and RawDistribution the plain count share, so the
+// screen can offer 정규화 전/후 (AC3.8) from one read.
+type subjectSentimentPoint struct {
+	TimeBucket      string                    `json:"time_bucket"`
+	Distribution    gen.SubjectSentimentShare `json:"distribution"`
+	RawDistribution gen.SubjectSentimentShare `json:"raw_distribution"`
+	AnalyzedTotal   int64                     `json:"analyzed_total"`
+	Total           int64                     `json:"total"`
+}
+
+// subjectSentimentSummary is one subject over the buckets of the chosen unit.
+type subjectSentimentSummary struct {
+	Subject         string                    `json:"subject"`
+	SourceID        string                    `json:"source_id"`
+	Distribution    gen.SubjectSentimentShare `json:"distribution"`
+	RawDistribution gen.SubjectSentimentShare `json:"raw_distribution"`
+	AnalyzedTotal   int64                     `json:"analyzed_total"`
+	Total           int64                     `json:"total"`
+}
+
+// subjectSentimentMatches says whether one Gold row answers the question being asked.
+// The pooled row answers the all-sources question and a source row answers that
+// source's question; an empty source asks for the pooled row.
+func subjectSentimentMatches(
+	s *gen.SubjectSentiment, axis string, unit gen.BucketUnit, subject, source string,
+) bool {
+	if string(s.Axis) != axis || s.BucketUnit != unit {
+		return false
+	}
+	if subject != "" && s.Subject != subject {
+		return false
+	}
+	if source == "" {
+		return s.SourceID == allSources
+	}
+	return s.SourceID == source
+}
+
+// subjectSentimentRawShare is the unweighted share of one row: the plain article counts
+// divided by the analyzed items, with 미분석 kept as its own share of the whole.
+func subjectSentimentRawShare(c gen.SubjectSentimentCounts) gen.SubjectSentimentShare {
+	analyzed := c.Positive + c.Neutral + c.Negative + c.Mixed
+	total := analyzed + c.Unanalyzed
+	if analyzed <= 0 || total <= 0 {
+		return gen.SubjectSentimentShare{}
+	}
+	return gen.SubjectSentimentShare{
+		Positive:   float64(c.Positive) / float64(analyzed),
+		Neutral:    float64(c.Neutral) / float64(analyzed),
+		Negative:   float64(c.Negative) / float64(analyzed),
+		Mixed:      float64(c.Mixed) / float64(analyzed),
+		Unanalyzed: float64(c.Unanalyzed) / float64(total),
+	}
+}
+
+// subjectSentimentView folds the buckets of one subject into the period view and the
+// per-bucket series the screen draws. The normalized share is the buckets' normalized
+// shares weighted by how much each bucket was analyzed over; the raw share is the
+// counts added up (AC3.8).
+func subjectSentimentView(rows []gen.SubjectSentiment, subject, source string) (*subjectSentimentSummary, []subjectSentimentPoint) {
+	byBucket := map[string]gen.SubjectSentiment{}
+	for _, r := range rows {
+		if r.Subject != subject {
+			continue
+		}
+		if _, seen := byBucket[r.TimeBucket]; !seen {
+			byBucket[r.TimeBucket] = r
+		}
+	}
+	buckets := make([]string, 0, len(byBucket))
+	for b := range byBucket {
+		buckets = append(buckets, b)
+	}
+	sort.Strings(buckets)
+
+	series := make([]subjectSentimentPoint, 0, len(buckets))
+	summary := subjectSentimentSummary{Subject: subject, SourceID: source}
+	var counts gen.SubjectSentimentCounts
+	weighted := gen.SubjectSentimentShare{}
+	var weight float64
+	for _, b := range buckets {
+		r := byBucket[b]
+		counts.Positive += r.Counts.Positive
+		counts.Neutral += r.Counts.Neutral
+		counts.Negative += r.Counts.Negative
+		counts.Mixed += r.Counts.Mixed
+		counts.Unanalyzed += r.Counts.Unanalyzed
+		summary.AnalyzedTotal += r.AnalyzedTotal
+		summary.Total += r.Counts.Total
+		if r.AnalyzedTotal > 0 {
+			w := float64(r.AnalyzedTotal)
+			weight += w
+			weighted.Positive += w * r.Distribution.Positive
+			weighted.Neutral += w * r.Distribution.Neutral
+			weighted.Negative += w * r.Distribution.Negative
+			weighted.Mixed += w * r.Distribution.Mixed
+		}
+		series = append(series, subjectSentimentPoint{
+			TimeBucket:      b,
+			Distribution:    r.Distribution,
+			RawDistribution: subjectSentimentRawShare(r.Counts),
+			AnalyzedTotal:   r.AnalyzedTotal,
+			Total:           r.Counts.Total,
+		})
+	}
+	if weight > 0 {
+		weighted.Positive /= weight
+		weighted.Neutral /= weight
+		weighted.Negative /= weight
+		weighted.Mixed /= weight
+	}
+	summary.Distribution = weighted
+	summary.RawDistribution = subjectSentimentRawShare(counts)
+	return &summary, series
 }
 
 const fairnessRowLimit = 20
@@ -372,12 +499,54 @@ func (h *Handlers) sentiment(w http.ResponseWriter, r *http.Request, gold goldSo
 		basis.FirstBucket = basis.Buckets[0]
 	}
 
-	writeJSON(w, http.StatusOK, sentimentResponse{
+	resp := sentimentResponse{
 		Axis:   axis,
 		Basis:  basis,
 		Series: series,
 		ByAxis: sentimentByAxis(inUnit, basis.LatestBucket),
+	}
+
+	// The subject view: which subject, which unit, which source condition. The rows
+	// answer all three questions, so one read serves the picker and the view.
+	subject := r.URL.Query().Get("subject")
+	source := r.URL.Query().Get("source_id")
+	subjectUnit := gen.BucketUnit(r.URL.Query().Get("unit"))
+	if subjectUnit == "" {
+		subjectUnit = unit
+	}
+	subjectRows, err := gold.subjectSentiments(r.Context(), axis, subjectUnit, "", source)
+	if err != nil {
+		goldFailed(r, err)
+	}
+	resp.SubjectUnit = string(subjectUnit)
+	volumes := map[string]int64{}
+	for _, row := range subjectRows {
+		volumes[row.Subject] += row.Counts.Total
+	}
+	names := make([]string, 0, len(volumes))
+	for name := range volumes {
+		names = append(names, name)
+	}
+	sort.Slice(names, func(i, j int) bool {
+		if volumes[names[i]] != volumes[names[j]] {
+			return volumes[names[i]] > volumes[names[j]]
+		}
+		return names[i] < names[j]
 	})
+	if len(names) > 20 {
+		names = names[:20]
+	}
+	resp.Subjects = names
+	if subject == "" && len(names) > 0 {
+		subject = names[0]
+	}
+	if subject != "" {
+		summary, subjectSeries := subjectSentimentView(subjectRows, subject, source)
+		resp.Subject = summary
+		resp.SubjectSeries = subjectSeries
+	}
+
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (h *Handlers) fairness(w http.ResponseWriter, r *http.Request, gold goldSource) {
