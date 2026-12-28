@@ -326,7 +326,7 @@ it("opens the subject's trend with the collector condition the cell carried", as
 // The article row carries its sentiment; an article with no verdict says so
 // instead of borrowing one of the four classes (AC2.5).
 it("prints the article row's sentiment, and 미분석 when there is none", async () => {
-  stubFairness(response(), (url) => {
+  stubFairness(response(), () => {
     const body = contributions();
     body.rows = body.rows.map((r) =>
       r.record_id === "r-wire-1" ? { ...r, sentiment: "negative" } : { ...r, sentiment: null },
