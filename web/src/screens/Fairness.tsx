@@ -725,6 +725,7 @@ export function Fairness() {
                                               subject,
                                             )}&source_id=${encodeURIComponent(row.source_id)}`}
                                             data-testid={`mx-cell-${row.source_id}-${subject}`}
+                                            className="mono"
                                           >
                                             {matrixMode === "share" ? pct(cell.share) : `${cell.raw_count}건`}
                                           </Link>
