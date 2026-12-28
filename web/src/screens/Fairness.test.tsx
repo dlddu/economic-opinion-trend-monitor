@@ -6,7 +6,9 @@ import type {
   ContributionsResponse,
   FairnessResponse,
   SourceContributionsResponse,
+  SourceMatrixResponse,
   SpikesResponse,
+  TraceResponse,
 } from "../api/types";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -200,6 +202,8 @@ function stubFairness(
     json: async () => {
       // `/source-contributions` 가 `/contributions` 를 부분 문자열로 포함하므로
       // 이 분기 순서가 곧 라우팅이다 — 뒤집으면 소스 카드가 기사 응답을 읽는다.
+      if (url.includes("/source-matrix")) return matrix();
+      if (url.includes("/trace")) return trace("r-wire-1");
       if (url.includes("/source-contributions")) return split;
       if (url.includes("/contributions")) return articles(url);
       if (url.includes("/spikes")) return spikes(url);
@@ -249,6 +253,109 @@ function rowFor(container: HTMLElement, subject: string): HTMLElement {
 function shareCells(row: HTMLElement): HTMLElement[] {
   return [...row.querySelectorAll(".share")] as HTMLElement[];
 }
+
+
+// AC3.11 — the matrix card the drilldown branches hang off. The collector's
+// condition is in the row, so the cell can carry it into the next screen.
+function matrix(): SourceMatrixResponse {
+  return {
+    basis: {
+      axis: "KR",
+      bucket_unit: "hour",
+      time_bucket: "2026-06-23T14",
+      min_sample: 5,
+      method: "소스 내 점유율",
+    },
+    subjects: ["fed"],
+    rows: [
+      {
+        source_id: "yna",
+        axis: "KR",
+        article_count: 12,
+        mention_count: 20,
+        no_articles: false,
+        below_min_sample: false,
+        cells: [{ subject: "fed", raw_count: 12, share: 0.6, normalized_contribution: 0.3 }],
+      },
+    ],
+  };
+}
+
+function trace(recordId: string): TraceResponse {
+  return {
+    record_id: recordId,
+    selection: "requested",
+    found: true,
+    crumb: [],
+    bronze: {
+      record_id: recordId,
+      source_id: "kr_wire",
+      axis: "KR",
+      title: "보존된 기사",
+      source_url: "https://wire.example/a",
+      body_hash: "shared",
+      body_available: true,
+      body_preserved: true,
+      body_text: "보존 시점에 남은 원문 전체",
+      body_first_seen_at: "2026-06-23T14:05:00Z",
+      body_first_seen_cycle: "2026-06-23T14",
+    },
+    silver: null,
+    ingestion: {
+      collected_at: "2026-06-23T14:05:00Z",
+      collection_cycle: "2026-06-23T14",
+      rank: 1,
+      view_count: 100,
+    },
+  };
+}
+
+// The cell opens the subject's trend as that collector contributed it — the
+// collector condition has to ride in the path, or the screen it opens answers
+// about the whole axis instead.
+it("opens the subject's trend with the collector condition the cell carried", async () => {
+  stubFairness();
+  const { container } = renderFairness();
+
+  fireEvent.click(await testid(container, "mx-open"));
+
+  const link = await testid(container, "mx-cell-trend-yna-fed");
+  expect(link.getAttribute("href")).toBe("/trend?axis=KR&subject=fed&source_id=yna");
+});
+
+// The article row carries its sentiment; an article with no verdict says so
+// instead of borrowing one of the four classes (AC2.5).
+it("prints the article row's sentiment, and 미분석 when there is none", async () => {
+  stubFairness(response(), (url) => {
+    const body = contributions();
+    body.rows = body.rows.map((r) =>
+      r.record_id === "r-wire-1" ? { ...r, sentiment: "negative" } : { ...r, sentiment: null },
+    );
+    return body;
+  });
+  const { container } = renderFairness();
+
+  await waitFor(() => expect(container.querySelectorAll(".art-row").length).toBe(ARTICLES.length));
+
+  expect((await testid(container, "art-sent-r-wire-1")).textContent).toContain("부정");
+  expect((await testid(container, "art-sent-r-wire-2")).textContent).toContain("미분석");
+});
+
+// The row's title opens the preserved article inline — the reader does not have
+// to leave the list to read the original text.
+it("opens the preserved article inline from the row", async () => {
+  stubFairness();
+  const { container } = renderFairness();
+
+  await waitFor(() => expect(container.querySelectorAll(".art-row").length).toBe(ARTICLES.length));
+
+  const opener = await testid(container, "art-open-r-wire-1");
+  expect(opener.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(opener);
+
+  const detail = await testid(container, "art-detail-r-wire-1");
+  expect(detail.textContent).toContain("보존된 원문 전체");
+});
 
 it("shows the raw count and the normalized share as distinct values in one row", async () => {
   stubFairness();

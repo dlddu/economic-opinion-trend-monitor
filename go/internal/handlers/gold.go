@@ -30,6 +30,13 @@ type goldSource interface {
 	sourceContributions(
 		ctx context.Context, axis string, unit gen.BucketUnit, bucket, subject string,
 	) ([]gen.SubjectSourceContribution, error)
+	// sourceContributionsSeries reads one collector's decomposition over every
+	// subject and bucket of it — the whole run, not one bucket, because a trend
+	// is a run. The subject_source_contribution rows carry the source
+	// dimension, so the collector's own condition comes from the data.
+	sourceContributionsSeries(
+		ctx context.Context, axis string, unit gen.BucketUnit, source string,
+	) ([]gen.SubjectSourceContribution, error)
 	axisSentiments(ctx context.Context) ([]gen.AxisSentiment, error)
 	// subjectWindows returns the subject_window rows of axis and range, both periods, in file order.
 	subjectWindows(ctx context.Context, axis, rng string) ([]gen.SubjectWindow, error)
@@ -172,6 +179,14 @@ func (g *lakeGold) sourceContributions(
 	})
 }
 
+func (g *lakeGold) sourceContributionsSeries(
+	ctx context.Context, axis string, unit gen.BucketUnit, source string,
+) ([]gen.SubjectSourceContribution, error) {
+	return g.lake.SubjectSourceContributionsWhere(ctx, func(p *gen.SubjectSourceContribution) bool {
+		return string(p.Axis) == axis && p.BucketUnit == unit && p.SourceID == source
+	})
+}
+
 func (g *lakeGold) axisSentiments(context.Context) ([]gen.AxisSentiment, error) {
 	return g.lake.AxisSentiments()
 }
@@ -289,6 +304,29 @@ func (g indexGold) sourceContributions(
 		raw_share, normalized_contribution FROM subject_source_contribution
 		WHERE axis = ? AND bucket_unit = ? AND time_bucket = ? AND subject = ? ORDER BY seq`,
 		axis, string(unit), bucket, subject)
+	if err != nil {
+		return nil, err
+	}
+	defer rs.Close()
+	var out []gen.SubjectSourceContribution
+	for rs.Next() {
+		var p gen.SubjectSourceContribution
+		if err := rs.Scan(&p.Subject, &p.Axis, &p.BucketUnit, &p.TimeBucket, &p.SourceID, &p.RawCount,
+			&p.RawShare, &p.NormalizedContribution); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rs.Err()
+}
+
+func (g indexGold) sourceContributionsSeries(
+	ctx context.Context, axis string, unit gen.BucketUnit, source string,
+) ([]gen.SubjectSourceContribution, error) {
+	rs, err := g.db.QueryContext(ctx, `SELECT subject, axis, bucket_unit, time_bucket, source_id, raw_count,
+		raw_share, normalized_contribution FROM subject_source_contribution
+		WHERE axis = ? AND bucket_unit = ? AND source_id = ? ORDER BY seq`,
+		axis, string(unit), source)
 	if err != nil {
 		return nil, err
 	}

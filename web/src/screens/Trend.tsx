@@ -103,6 +103,11 @@ const VIEW_KEY = "econ-monitor:trend:view";
 
 type StoredView = { axis: AxisScope; subject?: string };
 
+// The collector condition is not part of the stored view: it arrives with a
+// link (the fairness matrix cell) and belongs to that entry, not to the
+// reader's last session.
+type EntryView = Partial<StoredView> & { source?: string };
+
 function readStoredView(): StoredView | null {
   try {
     const raw = localStorage.getItem(VIEW_KEY);
@@ -127,10 +132,13 @@ function parseAxis(raw: string | null): AxisScope | undefined {
   return AXES.find((a) => a.id === raw)?.id;
 }
 
-function entryView(params: URLSearchParams, restored: StoredView | null): Partial<StoredView> {
+function entryView(params: URLSearchParams, restored: StoredView | null): EntryView {
   const axis = parseAxis(params.get("axis"));
   const subject = params.get("subject") || undefined;
-  if (axis !== undefined || subject !== undefined) return { axis, subject };
+  const source = params.get("source_id") || undefined;
+  if (axis !== undefined || subject !== undefined || source !== undefined) {
+    return { axis, subject, source };
+  }
   return restored ?? {};
 }
 
@@ -140,6 +148,10 @@ export function Trend() {
   const entry = useState(() => entryView(params, restored))[0];
   const [axis, setAxis] = useState<AxisScope>(entry.axis ?? "KR");
   const [subject, setSubject] = useState<string | undefined>(entry.subject);
+  // The collector condition the entry carried. It stays on the screen while
+  // the reader moves between axes and subjects — the condition is the point of
+  // the entry, so leaving it behind would answer a different question.
+  const [source] = useState<string | undefined>(entry.source);
   const [data, setData] = useState<TrendResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [overlay, setOverlay] = useState(false);
@@ -157,14 +169,14 @@ export function Trend() {
     // 단위만 바뀐 재집계는 컨트롤(라디오)이 사라지지 않게 이전 응답을 둔 채 차트만 비운다.
     setReloading(true);
     api
-      .trend(axis, subject, unit)
+      .trend(axis, subject, unit, source)
       .then((d) => active && setData(d))
       .catch((e: unknown) => active && setError(String(e)))
       .finally(() => active && setReloading(false));
     return () => {
       active = false;
     };
-  }, [axis, subject, unit]);
+  }, [axis, subject, unit, source]);
 
   const axisDef = AXES.find((a) => a.id === axis) ?? AXES[0];
   const selected = data?.series.find((s) => s.selected) ?? null;
@@ -176,7 +188,10 @@ export function Trend() {
       <div className="dash-controls">
         {/* CMP-seg — the axis switch is live, so it is drawn as a control. */}
         <div className="seg">
-          {AXES.map((a) => (
+          {/* The collector's decomposition carries the three collection axes
+              only — there is no ALL axis to fold, so offering it here would
+              answer with a different question than the entry asked. */}
+          {AXES.filter((a) => !(source && a.id === "ALL")).map((a) => (
             <button
               key={a.id}
               className={axis === a.id ? "on" : ""}
@@ -198,6 +213,15 @@ export function Trend() {
         </span>
         <span className="norm-flag">▣ 정규화 비율</span>
       </div>
+
+      {source && (
+        <div className="note" data-testid="tr-source">
+          <div>
+            <b>수집원 {source}</b> 조건이 고정되어 있습니다 — 이 화면의 값은 그 수집원이 만든 몫입니다.
+            다른 수집원·대상 전체 값과 섞이지 않습니다.
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="note">
@@ -223,6 +247,7 @@ export function Trend() {
                 <h3>관심 점유율 추세</h3>
                 <span className="sub">
                   {unitLabel} 단위 · 정규화 비율(%) · {data.basis.first_bucket} ~ {data.basis.latest_bucket}
+                  {source ? ` · 수집원 ${source} 조건` : ""}
                 </span>
                 <div className="r">
                   <span className="norm-flag">▣ 정규화</span>

@@ -21,6 +21,14 @@ export function fairnessPath(
   return `/fairness?${params.toString()}`;
 }
 
+// sourceTrendPath is the cell's third branch: the subject's trend as that
+// collector contributed it. The collector condition is part of the path, so the
+// screen it opens can say which condition the numbers answer.
+export function sourceTrendPath(axis: string, subject: string, sourceId: string): string {
+  const params = new URLSearchParams({ axis, subject, source_id: sourceId });
+  return `/trend?${params.toString()}`;
+}
+
 export function fairnessAxis(axis: AxisScope): Axis | null {
   return axis === "ALL" ? null : axis;
 }

@@ -1824,6 +1824,13 @@ tr.fair-picked td {
   margin-bottom: 8px;
 }
 
+.mx-drill {
+  font-size: 0.78em;
+  color: var(--ink-3);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 .mx-hint {
   color: var(--ink-3);
   font-size: 11px;

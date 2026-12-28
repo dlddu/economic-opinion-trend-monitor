@@ -108,6 +108,27 @@ function legendNames(container: HTMLElement): string[] {
   );
 }
 
+
+// The collector condition the entry carried has to reach the API and stay on
+// the screen — a trend that quietly answered about the whole axis would be a
+// different question than the reader asked.
+it("keeps the collector condition the entry carried", async () => {
+  const urls = stubTrend([response()]);
+  const { container } = renderTrend("/trend?axis=KR&subject=기준금리&source_id=yna");
+
+  await waitFor(() => expect(container.querySelectorAll("polyline")).toHaveLength(1));
+
+  expect(urls[0]).toContain("source_id=yna");
+  const note = container.querySelector('[data-testid="tr-source"]');
+  expect(note?.textContent).toContain("yna");
+  expect(container.textContent).toContain("수집원 yna 조건");
+  // The decomposition carries the three collection axes only — offering the
+  // folded ALL axis here would answer a different question.
+  expect([...container.querySelectorAll(".seg button")].map((b) => b.textContent)).not.toContain(
+    "전체",
+  );
+});
+
 describe("Trend", () => {
   it("plots one x position per bucket, in bucket order", async () => {
     stubTrend([response()]);
