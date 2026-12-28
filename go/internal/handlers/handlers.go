@@ -102,6 +102,10 @@ type trendBasis struct {
 	LatestBucket string   `json:"latest_bucket"`
 	Buckets      []string `json:"buckets"`
 	Normalized   bool     `json:"normalized"`
+	// SourceID is the collector the series is conditioned on, empty when the
+	// trend is the subject's own. It is echoed so the screen can say which
+	// condition the numbers answer instead of assuming the reader remembers.
+	SourceID string `json:"source_id"`
 }
 
 type trendResponse struct {
@@ -267,6 +271,15 @@ func (h *Handlers) trend(w http.ResponseWriter, r *http.Request, gold goldSource
 	axis := axisOrAllParam(r, "KR")
 	requested := r.URL.Query().Get("subject")
 
+	// A collector condition is a different question: not "how much did this
+	// subject interest" but "how much of that came from this collector". It
+	// reads that collector's own decomposition rows, so the condition travels
+	// in the data instead of being filtered out of the subject-level rows.
+	if source := r.URL.Query().Get("source_id"); source != "" {
+		h.sourceTrend(w, r, gold, requested, source)
+		return
+	}
+
 	// Only one unit is drawn (the axis's finest unless ?unit= asks for another), and of it only the subjects the chart keeps: Gold grows
 	// every batch run, and an axis's every row is what a chart read before.
 	ctx := r.Context()
@@ -299,6 +312,111 @@ func (h *Handlers) trend(w http.ResponseWriter, r *http.Request, gold goldSource
 		Basis:   basis,
 		Series:  series,
 	})
+}
+
+// sourceTrend answers the trend of one collector's part of a subject: the
+// subject's interest as that collector contributed it. The points are Gold — the
+// subject_source_contribution rows of that collector — so the condition is
+// carried by the data, not recomputed from Silver.
+func (h *Handlers) sourceTrend(
+	w http.ResponseWriter, r *http.Request, gold goldSource, requested, source string,
+) {
+	ctx := r.Context()
+	// The decomposition dataset knows the three collection axes only; there is
+	// no ALL axis to fold, so an ALL request falls back to the axis the
+	// decomposition actually carries.
+	axis := axisParam(r, "KR")
+
+	units, err := gold.trendUnits(ctx, axis)
+	goldFailed(r, err)
+	unit := finestUnit(units)
+	if asked := unitParam(r, ""); asked != "" && units[asked] {
+		unit = asked
+	}
+	rows, err := gold.sourceContributionsSeries(ctx, axis, unit, source)
+	goldFailed(r, err)
+
+	series := sourceTrendSeries(rows)
+	selected := pickSubject(series, requested)
+	series = limitSeries(series, selected, trendSeriesLimit)
+
+	buckets := sourceTrendBuckets(series)
+	basis := trendBasis{
+		Normalized: true,
+		BucketUnit: string(unit),
+		Buckets:    buckets,
+		SourceID:   source,
+	}
+	if len(buckets) > 0 {
+		basis.FirstBucket, basis.LatestBucket = buckets[0], buckets[len(buckets)-1]
+	}
+
+	writeJSON(w, http.StatusOK, trendResponse{
+		Axis:    axis,
+		Subject: selected,
+		Basis:   basis,
+		Series:  series,
+	})
+}
+
+// sourceTrendSeries turns one collector's decomposition rows into trend lines:
+// each point is that collector's own part of the subject's share in the bucket.
+// The delta follows the rule the aggregation applies to subject_trend — the
+// change against the previous bucket the subject appears in — because the
+// collector's series has no Gold delta field of its own.
+func sourceTrendSeries(rows []gen.SubjectSourceContribution) []trendSeries {
+	order := make([]string, 0)
+	points := make(map[string][]trendPoint)
+	for _, p := range rows {
+		if _, ok := points[p.Subject]; !ok {
+			order = append(order, p.Subject)
+		}
+		points[p.Subject] = append(points[p.Subject], trendPoint{
+			TimeBucket:      p.TimeBucket,
+			NormalizedShare: p.NormalizedContribution,
+			RawCount:        p.RawCount,
+		})
+	}
+
+	series := make([]trendSeries, 0, len(order))
+	for _, subject := range order {
+		pts := points[subject]
+		sort.SliceStable(pts, func(i, j int) bool { return pts[i].TimeBucket < pts[j].TimeBucket })
+		delta := 0.0
+		if len(pts) > 1 {
+			last := pts[len(pts)-1].NormalizedShare
+			prev := pts[len(pts)-2].NormalizedShare
+			delta = roundTo4((last - prev) * 100)
+		}
+		series = append(series, trendSeries{
+			Subject:     subject,
+			LatestShare: pts[len(pts)-1].NormalizedShare,
+			Delta:       delta,
+			Points:      pts,
+		})
+	}
+	sort.SliceStable(series, func(i, j int) bool {
+		return series[i].LatestShare > series[j].LatestShare
+	})
+	return series
+}
+
+// sourceTrendBuckets lists the buckets the conditioned series actually has, in
+// order. A bucket the subject never appeared in is not a zero reading, so it is
+// not padded in — the same rule the subject-level trend follows.
+func sourceTrendBuckets(series []trendSeries) []string {
+	seen := make(map[string]bool)
+	buckets := make([]string, 0)
+	for _, s := range series {
+		for _, p := range s.Points {
+			if !seen[p.TimeBucket] {
+				seen[p.TimeBucket] = true
+				buckets = append(buckets, p.TimeBucket)
+			}
+		}
+	}
+	sort.Strings(buckets)
+	return buckets
 }
 
 // compare filters every axis to one bucket, the latest in Gold, so an axis with

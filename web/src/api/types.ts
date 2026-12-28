@@ -97,6 +97,8 @@ export interface TrendResponse {
     latest_bucket: string;
     buckets: string[];
     normalized: boolean;
+    /** The collector the series is conditioned on; empty when it is the subject's own trend. */
+    source_id?: string;
   };
   series: TrendSeries[];
 }

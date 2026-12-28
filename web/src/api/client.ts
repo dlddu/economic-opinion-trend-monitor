@@ -80,9 +80,9 @@ export const api = {
   dashboard: (axis: AxisScope = "KR", range: DashRange = "7d", unit: BucketUnit = "day") =>
     getJSON<DashboardResponse>(`/dashboard?axis=${axis}&range=${range}&unit=${unit}`),
   compare: () => getJSON<CompareResponse>("/compare"),
-  trend: (axis: AxisScope = "KR", subject?: string, unit?: string) =>
+  trend: (axis: AxisScope = "KR", subject?: string, unit?: string, sourceId?: string) =>
     getJSON<TrendResponse>(
-      `/trend?axis=${axis}${subject ? `&subject=${encodeURIComponent(subject)}` : ""}${unit ? `&unit=${unit}` : ""}`,
+      `/trend?axis=${axis}${subject ? `&subject=${encodeURIComponent(subject)}` : ""}${unit ? `&unit=${unit}` : ""}${sourceId ? `&source_id=${encodeURIComponent(sourceId)}` : ""}`,
     ),
   // The axis is a query parameter, not a client-side filter: the comparison
   // bucket is chosen over all axes, so the server has to see them all.

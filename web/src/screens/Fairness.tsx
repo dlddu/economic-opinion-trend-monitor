@@ -16,6 +16,7 @@ import type {
   TraceResponse,
 } from "../api/types";
 import { MapStrip } from "../shell/MapStrip";
+import { sourceTrendPath } from "./fairnessPath";
 
 // 급등 검증의 첫 갈래: 이 급등은 관심이 몰린 것인가, 한 수집원이 쏟아낸 것인가.
 //
@@ -727,6 +728,17 @@ export function Fairness() {
                                             data-testid={`mx-cell-${row.source_id}-${subject}`}
                                           >
                                             {matrixMode === "share" ? pct(cell.share) : `${cell.raw_count}건`}
+                                          </Link>{" "}
+                                          {/* AC3.11 · STP-pick-cell — the cell opens the subject's
+                                              trend as this collector contributed it. The collector
+                                              condition rides in the path, so the screen it opens
+                                              says which condition the numbers answer. */}
+                                          <Link
+                                            className="mx-drill"
+                                            to={sourceTrendPath(row.axis, subject, row.source_id)}
+                                            data-testid={`mx-cell-trend-${row.source_id}-${subject}`}
+                                          >
+                                            추세
                                           </Link>
                                         </td>
                                       );
