@@ -3,10 +3,12 @@ from econ_aggregation.aggregate import (
     ALL_AXIS,
     BUCKET_UNITS,
     _bucket,
+    bucket_articles,
     build_axis_sentiment,
     build_axis_sentiment_all_units,
     build_subject_trends,
     build_subject_trends_all_units,
+    subject_sentiment,
 )
 
 
@@ -369,3 +371,43 @@ def test_a_two_article_source_does_not_swing_the_share() -> None:
     }
     assert base == {"반도체": 1.0}
     assert after["금리"] < 0.21 and after["반도체"] > 0.79
+
+
+def test_subject_sentiment_counts_per_source_and_weights_them_together() -> None:
+    # Two sources, one subject, one bucket. Each source keeps its own counts — the
+    # source condition answers without a second aggregation pass — and the pooled
+    # row weights them the way AC3.1 weights the mention shares (AC3.4).
+    bronze = [
+        _bronze("1", "KR", "big"),
+        _bronze("2", "KR", "big"),
+        _bronze("3", "KR", "small"),
+        _bronze("4", "KR", "small"),
+    ]
+    silver = [
+        _silver("1", ["A"], "positive", "analyzed"),
+        _silver("2", ["A"], "negative", "analyzed"),
+        _silver("3", ["A"], "positive", "analyzed"),
+        _silver("4", ["A"], None, "unanalyzed"),
+    ]
+    rows = list(subject_sentiment(bucket_articles(bronze, silver, "hour"), "hour"))
+    by_source = {row["source_id"]: row for row in rows}
+
+    assert set(by_source) == {"big", "small", "_all"}
+    big = by_source["big"]
+    small = by_source["small"]
+    pooled = by_source["_all"]
+
+    assert big["counts"]["positive"] == 1
+    assert big["counts"]["negative"] == 1
+    assert small["counts"]["positive"] == 1
+    assert small["counts"]["unanalyzed"] == 1
+    assert pooled["counts"]["total"] == 4
+    assert pooled["counts"]["unanalyzed"] == 1
+    assert pooled["analyzed_total"] == 3
+
+    # The pooled share is weighted across the sources — big's sqrt(2) against
+    # small's sqrt(1) — so it sits between the two sources' own shares.
+    assert pooled["distribution"]["positive"] == pytest.approx(0.7071, abs=1e-3)
+    assert pooled["distribution"]["negative"] == pytest.approx(0.2929, abs=1e-3)
+    # 미분석 is its own share of the whole and never joins the four classes (AC2.5).
+    assert pooled["distribution"]["unanalyzed"] == pytest.approx(0.25, abs=1e-3)

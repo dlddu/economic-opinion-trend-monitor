@@ -42,6 +42,37 @@ type SentimentDistribution struct {
 	Unanalyzed float64 `json:"unanalyzed"`
 }
 
+// SubjectSentiment Gold record — per (subject, axis, bucket unit, time bucket, source) sentiment counts and the AC3.1-normalized distribution (AC3.4, AC3.6, AC3.8).
+type SubjectSentiment struct {
+	Subject       string                 `json:"subject"`
+	Axis          AxisScope              `json:"axis"`
+	BucketUnit    BucketUnit             `json:"bucket_unit"`
+	TimeBucket    string                 `json:"time_bucket"`
+	SourceID      string                 `json:"source_id"`
+	Counts        SubjectSentimentCounts `json:"counts"`
+	Distribution  SubjectSentimentShare  `json:"distribution"`
+	AnalyzedTotal int64                  `json:"analyzed_total"`
+}
+
+// SubjectSentimentCounts Article counts per class for this subject in this bucket; unanalyzed is counted apart (AC2.5).
+type SubjectSentimentCounts struct {
+	Positive   int64 `json:"positive"`
+	Neutral    int64 `json:"neutral"`
+	Negative   int64 `json:"negative"`
+	Mixed      int64 `json:"mixed"`
+	Unanalyzed int64 `json:"unanalyzed"`
+	Total      int64 `json:"total"`
+}
+
+// SubjectSentimentShare Sentiment ratios over the analyzed items, weighted across sources the way AC3.1 weights (AC3.4); unanalyzed rides alongside as its own share of the whole.
+type SubjectSentimentShare struct {
+	Positive   float64 `json:"positive"`
+	Neutral    float64 `json:"neutral"`
+	Negative   float64 `json:"negative"`
+	Mixed      float64 `json:"mixed"`
+	Unanalyzed float64 `json:"unanalyzed"`
+}
+
 // SubjectSourceContribution Gold record — how much one collection source contributed to a (subject, axis, time bucket) value (AC3.9). Kept in its own dataset so readers that do not know the source dimension cannot double-count the subject-level rows of SubjectTrend.
 type SubjectSourceContribution struct {
 	Subject                string     `json:"subject"`

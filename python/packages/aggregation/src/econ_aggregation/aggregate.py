@@ -24,6 +24,9 @@ from econ_core.models import (
     AxisSentiment,
     AxisWindow,
     SentimentDistribution,
+    SubjectSentiment,
+    SubjectSentimentCounts,
+    SubjectSentimentShare,
     SubjectTrend,
     SubjectWindow,
 )
@@ -331,6 +334,147 @@ def axis_sentiment(articles: Iterable[tuple[str, str, Pick]], unit: str) -> Iter
                     analyzed_total=analyzed,
                 )
             )
+
+
+ALL_SOURCES = "_all"
+
+_SENTIMENT_KEYS = ("positive", "neutral", "negative", "mixed")
+
+
+def _analyzed(c: dict[str, int]) -> int:
+    """The analyzed items behind a tally row — the denominator of the four ratios."""
+    return c["_total"] - c["unanalyzed"]
+
+
+def _sentiment_counts(c: dict[str, int]) -> SubjectSentimentCounts:
+    """The raw counts of one tally row — the unweighted distribution (AC3.8)."""
+    return SubjectSentimentCounts(
+        positive=c["positive"],
+        neutral=c["neutral"],
+        negative=c["negative"],
+        mixed=c["mixed"],
+        unanalyzed=c["unanalyzed"],
+        total=c["_total"],
+    )
+
+
+def _sentiment_share(c: dict[str, int]) -> SubjectSentimentShare:
+    """One source's own ratios: four classes over the analyzed, unanalyzed apart (AC2.5)."""
+    total = c["_total"] or 1
+    denom = _analyzed(c) or 1
+    return SubjectSentimentShare(
+        positive=round(c["positive"] / denom, 4),
+        neutral=round(c["neutral"] / denom, 4),
+        negative=round(c["negative"] / denom, 4),
+        mixed=round(c["mixed"] / denom, 4),
+        unanalyzed=round(c["unanalyzed"] / total, 4),
+    )
+
+
+def _weighted_share(sources: dict[str, dict[str, int]]) -> SubjectSentimentShare:
+    """AC3.1's weighting across the sources, applied to the sentiment classes.
+
+    Every source's own distribution is weighted by the square root of the
+    analyzed articles it contributed, then averaged — the same correction the
+    mention shares get, so a source that simply collects a lot does not decide
+    the subject's mood (AC3.4).
+    """
+    weights: dict[str, float] = {}
+    for source, c in sources.items():
+        analyzed = _analyzed(c)
+        weights[source] = math.sqrt(analyzed) if analyzed > 0 else 0.0
+    wsum = sum(weights.values())
+    if wsum <= 0:
+        pooled: dict[str, int] = defaultdict(int)
+        for c in sources.values():
+            for key in ("positive", "neutral", "negative", "mixed", "unanalyzed", "_total"):
+                pooled[key] += c[key]
+        return _sentiment_share(pooled)
+    acc = {key: 0.0 for key in _SENTIMENT_KEYS}
+    for source, c in sources.items():
+        weight = weights[source]
+        if weight <= 0:
+            continue
+        denom = _analyzed(c) or 1
+        for key in acc:
+            acc[key] += weight * (c[key] / denom)
+    pooled_unanalyzed = sum(c["unanalyzed"] for c in sources.values())
+    pooled_total = sum(c["_total"] for c in sources.values())
+    return SubjectSentimentShare(
+        positive=round(acc["positive"] / wsum, 4),
+        neutral=round(acc["neutral"] / wsum, 4),
+        negative=round(acc["negative"] / wsum, 4),
+        mixed=round(acc["mixed"] / wsum, 4),
+        unanalyzed=round(pooled_unanalyzed / (pooled_total or 1), 4),
+    )
+
+
+def subject_sentiment(
+    articles: Iterable[tuple[str, str, Pick]], unit: str
+) -> Iterator[dict]:
+    """The Gold rows of one subject's sentiment per bucket and source (AC3.4, AC3.6).
+
+    Two kinds of row come out of the same counting pass: one per source, with
+    that source's own counts, and one ``_all`` row per (subject, axis, bucket)
+    that pools them. The pooled row's distribution is the AC3.1 weighting
+    across the sources and the counts beside it are the unweighted ones — that
+    pair is what AC3.8 asks a screen to offer as 정규화 전/후.
+    """
+    # tally[axis][bucket][subject][source][key] -> n, key is a sentiment or "_total"
+    tally: dict[str, dict[str, dict[str, dict[str, dict[str, int]]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: defaultdict(int))))
+    )
+    for axis, bucket, pick in articles:
+        for subject in pick.keys:
+            counted = tally[axis][bucket][subject][pick.source_id]
+            counted[pick.sentiment] += 1
+            counted["_total"] += 1
+
+    for axis, buckets in tally.items():
+        for bucket, subjects in buckets.items():
+            for subject, sources in subjects.items():
+                for source in sorted(sources):
+                    c = sources[source]
+                    yield asdict(
+                        SubjectSentiment(
+                            subject=subject,
+                            axis=axis,
+                            bucket_unit=unit,
+                            time_bucket=bucket,
+                            source_id=source,
+                            counts=_sentiment_counts(c),
+                            distribution=_sentiment_share(c),
+                            analyzed_total=_analyzed(c),
+                        )
+                    )
+                pooled: dict[str, int] = defaultdict(int)
+                for c in sources.values():
+                    for key in ("positive", "neutral", "negative", "mixed", "unanalyzed", "_total"):
+                        pooled[key] += c[key]
+                yield asdict(
+                    SubjectSentiment(
+                        subject=subject,
+                        axis=axis,
+                        bucket_unit=unit,
+                        time_bucket=bucket,
+                        source_id=ALL_SOURCES,
+                        counts=_sentiment_counts(pooled),
+                        distribution=_weighted_share(sources),
+                        analyzed_total=_analyzed(pooled),
+                    )
+                )
+
+
+def build_subject_sentiment(
+    bronze: list[dict], silver: list[dict], unit: str = DEFAULT_BUCKET_UNIT
+) -> list[dict]:
+    return list(subject_sentiment(bucket_articles(bronze, silver, unit), unit))
+
+
+def build_subject_sentiment_all_units(
+    bronze: list[dict], silver: list[dict], units: tuple[str, ...] = BUCKET_UNITS
+) -> list[dict]:
+    return [row for unit in units for row in build_subject_sentiment(bronze, silver, unit)]
 
 
 def build_subject_trends_all_units(

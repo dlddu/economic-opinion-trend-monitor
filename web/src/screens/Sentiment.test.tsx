@@ -26,6 +26,32 @@ function response(axis: SentimentResponse["axis"] = "KR"): SentimentResponse {
       { time_bucket: BUCKETS[0], distribution: early, analyzed_total: 19 },
       { time_bucket: BUCKETS[1], distribution: late, analyzed_total: 12 },
     ],
+    subjects: ["반도체 보조금", "삼성전자"],
+    subject: {
+      subject: "반도체 보조금",
+      source_id: "",
+      distribution: early,
+      raw_distribution: late,
+      analyzed_total: 31,
+      total: 36,
+    },
+    subject_series: [
+      {
+        time_bucket: BUCKETS[0],
+        distribution: early,
+        raw_distribution: late,
+        analyzed_total: 19,
+        total: 22,
+      },
+      {
+        time_bucket: BUCKETS[1],
+        distribution: late,
+        raw_distribution: early,
+        analyzed_total: 12,
+        total: 14,
+      },
+    ],
+    subject_unit: "hour",
     by_axis: [
       { axis: "KR", distribution: late, analyzed_total: 12, present: true },
       { axis: "US", distribution: early, analyzed_total: 8, present: true },
@@ -308,5 +334,33 @@ describe("구간별 건수와 구간 고르기", () => {
       container.querySelectorAll<HTMLInputElement>('input[type="radio"][name="sent-axis"]')[1],
     );
     await waitFor(() => expect(container.querySelector(".sent-bk")?.textContent).toContain("막대를 누르면"));
+  });
+
+  it("carries the subject, the bucket unit and the inherited condition, and switches 정규화 전/후", async () => {
+    const body = response();
+    const urls = stubSentiment([body]);
+    const { container } = renderScreen();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-role="sent-subject"]')).not.toBeNull(),
+    );
+
+    const inherit = container.querySelector('[data-role="sent-inherit"]')?.textContent ?? "";
+    expect(inherit).toContain("승계된 조건");
+    expect(inherit).toContain("전체 출처");
+    expect(inherit).toContain(body.subject?.subject ?? "");
+
+    // 정규화 전/후 is a switch over one response's two distributions, so it must
+    // not ask the server again.
+    const flag = () => container.querySelector('[data-role="sent-flag"]')?.className ?? "";
+    expect(flag()).toBe("norm-flag");
+    fireEvent.click(container.querySelectorAll<HTMLInputElement>('input[name="sent-norm"]')[1]);
+    expect(flag()).toBe("raw-flag");
+    expect(urls).toHaveLength(1);
+
+    // The bucket unit is a query, so changing it asks again — with that unit.
+    fireEvent.click(container.querySelectorAll<HTMLInputElement>('input[name="sent-unit"]')[2]);
+    await waitFor(() => expect(urls.length).toBeGreaterThan(1));
+    expect(urls[urls.length - 1]).toContain("unit=week");
   });
 });

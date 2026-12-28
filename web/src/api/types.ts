@@ -101,6 +101,38 @@ export interface TrendResponse {
   series: TrendSeries[];
 }
 
+// The subject view (AC3.4, AC3.6, AC3.8). Distribution is the share the aggregation
+// normalized across sources (AC3.1) and RawDistribution the plain count share, so the
+// screen can offer 정규화 전/후 from one read. Unanalyzed stays its own share of the
+// whole in both (AC2.5).
+export interface SubjectSentimentShare {
+  positive: number;
+  neutral: number;
+  negative: number;
+  mixed: number;
+  unanalyzed: number;
+}
+
+// One bucket of one subject. Total counts every article that mentioned the subject,
+// analyzed or not, and AnalyzedTotal the ones behind the four ratios.
+export interface SubjectSentimentPoint {
+  time_bucket: string;
+  distribution: SubjectSentimentShare;
+  raw_distribution: SubjectSentimentShare;
+  analyzed_total: number;
+  total: number;
+}
+
+// The period view of one subject: its buckets of the chosen unit folded together.
+export interface SubjectSentimentSummary {
+  subject: string;
+  source_id: string;
+  distribution: SubjectSentimentShare;
+  raw_distribution: SubjectSentimentShare;
+  analyzed_total: number;
+  total: number;
+}
+
 export interface SentimentPoint {
   time_bucket: string;
   distribution: SentimentDistribution;
@@ -126,6 +158,12 @@ export interface SentimentResponse {
   };
   series: SentimentPoint[];
   by_axis: SentimentAxisRow[];
+  // The subject view: what the picker offers, the selected subject's period view
+  // and its buckets (AC3.6, AC3.8).
+  subjects: string[];
+  subject: SubjectSentimentSummary | null;
+  subject_series: SubjectSentimentPoint[];
+  subject_unit: string;
 }
 
 /** One subject counted two ways at the same bucket (AC3.1, AC3.8). */

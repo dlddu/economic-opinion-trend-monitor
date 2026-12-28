@@ -79,6 +79,13 @@ func (l *Lake) EachSubjectSourceContribution(ctx context.Context, fn func(*gen.S
 	return stopped(eachJSONL(ctx, l.path("gold", "subject_source_contribution"), fn))
 }
 
+// SubjectSentimentsWhere reads the Gold subject_sentiment dataset, keeping only the rows keep accepts.
+func (l *Lake) SubjectSentimentsWhere(
+	ctx context.Context, keep func(*gen.SubjectSentiment) bool,
+) ([]gen.SubjectSentiment, error) {
+	return collect(ctx, l.path("gold", "subject_sentiment"), keep)
+}
+
 // EachAxisSentiment streams the Gold axis_sentiment dataset to fn in file order.
 func (l *Lake) EachAxisSentiment(ctx context.Context, fn func(*gen.AxisSentiment) error) error {
 	return stopped(eachJSONL(ctx, l.path("gold", "axis_sentiment"), fn))

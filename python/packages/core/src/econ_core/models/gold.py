@@ -101,6 +101,77 @@ class SentimentDistribution:
 
 
 @dataclass(kw_only=True)
+class SubjectSentiment:
+    """Gold record — per (subject, axis, bucket unit, time bucket, source) sentiment counts and the AC3.1-normalized distribution (AC3.4, AC3.6, AC3.8)."""
+
+    subject: str
+    axis: AxisScope
+    bucket_unit: BucketUnit
+    time_bucket: str
+    source_id: str
+    counts: SubjectSentimentCounts
+    distribution: SubjectSentimentShare
+    analyzed_total: int
+
+    @classmethod
+    def from_dict(cls, d: dict) -> SubjectSentiment:
+        return cls(
+            subject=d["subject"],
+            axis=d["axis"],
+            bucket_unit=d["bucket_unit"],
+            time_bucket=d["time_bucket"],
+            source_id=d["source_id"],
+            counts=SubjectSentimentCounts.from_dict(d["counts"]),
+            distribution=SubjectSentimentShare.from_dict(d["distribution"]),
+            analyzed_total=d["analyzed_total"],
+        )
+
+
+@dataclass(kw_only=True)
+class SubjectSentimentCounts:
+    """Article counts per class for this subject in this bucket; unanalyzed is counted apart (AC2.5)."""
+
+    positive: int
+    neutral: int
+    negative: int
+    mixed: int
+    unanalyzed: int
+    total: int
+
+    @classmethod
+    def from_dict(cls, d: dict) -> SubjectSentimentCounts:
+        return cls(
+            positive=d["positive"],
+            neutral=d["neutral"],
+            negative=d["negative"],
+            mixed=d["mixed"],
+            unanalyzed=d["unanalyzed"],
+            total=d["total"],
+        )
+
+
+@dataclass(kw_only=True)
+class SubjectSentimentShare:
+    """Sentiment ratios over the analyzed items, weighted across sources the way AC3.1 weights (AC3.4); unanalyzed rides alongside as its own share of the whole."""
+
+    positive: float
+    neutral: float
+    negative: float
+    mixed: float
+    unanalyzed: float
+
+    @classmethod
+    def from_dict(cls, d: dict) -> SubjectSentimentShare:
+        return cls(
+            positive=d["positive"],
+            neutral=d["neutral"],
+            negative=d["negative"],
+            mixed=d["mixed"],
+            unanalyzed=d["unanalyzed"],
+        )
+
+
+@dataclass(kw_only=True)
 class SubjectSourceContribution:
     """Gold record — how much one collection source contributed to a (subject, axis, time bucket) value (AC3.9). Kept in its own dataset so readers that do not know the source dimension cannot double-count the subject-level rows of SubjectTrend."""
 
