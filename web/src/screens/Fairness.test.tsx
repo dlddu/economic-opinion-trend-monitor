@@ -6,6 +6,7 @@ import type {
   ContributionsResponse,
   FairnessResponse,
   SourceContributionsResponse,
+  SourceMatrixResponse,
   SpikesResponse,
 } from "../api/types";
 
@@ -185,6 +186,29 @@ function spikesResponse(baseline: SpikesResponse["basis"]["baseline"] = "7d"): S
   };
 }
 
+const MATRIX: SourceMatrixResponse = {
+  basis: {
+    axis: "KR",
+    bucket_unit: "hour",
+    time_bucket: "2026-06-23T14",
+    min_sample: 3,
+    method: "소스 내 점유율",
+  },
+  subjects: [SKEWED.subject],
+  rows: [
+    {
+      source_id: "kr_wire",
+      axis: "KR",
+      article_count: 2,
+      mention_count: 2,
+      no_articles: false,
+      below_min_sample: false,
+      cells: [
+        { subject: SKEWED.subject, raw_count: 1, share: 0.5, normalized_contribution: 0.5 },
+      ],
+    },
+  ],
+};
 function stubFairness(
   body: FairnessResponse = response(),
   articles: (url: string) => ContributionsResponse = (url) =>
@@ -192,6 +216,7 @@ function stubFairness(
   split: SourceContributionsResponse = sourceContributions(),
   spikes: (url: string) => SpikesResponse = (url) =>
     spikesResponse(new URL(url, "http://x").searchParams.get("baseline") === "30d" ? "30d" : "7d"),
+  matrix: SourceMatrixResponse = MATRIX,
 ) {
   const fetch = vi.fn(async (url: string) => ({
     ok: true,
@@ -200,6 +225,7 @@ function stubFairness(
     json: async () => {
       // `/source-contributions` 가 `/contributions` 를 부분 문자열로 포함하므로
       // 이 분기 순서가 곧 라우팅이다 — 뒤집으면 소스 카드가 기사 응답을 읽는다.
+      if (url.includes("/source-matrix")) return matrix;
       if (url.includes("/source-contributions")) return split;
       if (url.includes("/contributions")) return articles(url);
       if (url.includes("/spikes")) return spikes(url);
@@ -637,4 +663,19 @@ it("says the contribution share is a square-root weighting, not a count ratio", 
 
   const weight = await testid(container, "src-weight");
   expect(weight.textContent).toContain("제곱근");
+});
+
+it("draws the source × subject matrix numbers in the mono face", async () => {
+  stubFairness();
+  const { container } = renderFairness();
+  fireEvent.click(await testid(container, "mx-open"));
+  const cell = await testid(container, `mx-cell-kr_wire-${SKEWED.subject}`);
+  expect(cell.className).toContain("mono");
+  expect(cell.textContent).toBe("50.0%");
+  fireEvent.click(await testid(container, "mx-mode-count"));
+  await waitFor(() =>
+    expect(
+      container.querySelector(`[data-testid="mx-cell-kr_wire-${SKEWED.subject}"]`)?.textContent,
+    ).toBe("1건"),
+  );
 });
