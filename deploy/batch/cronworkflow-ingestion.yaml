@@ -7,7 +7,8 @@ metadata:
   name: econ-ingestion-hourly
 spec:
   suspend: true
-  schedule: "0 * * * *"
+  schedules:
+    - "0 * * * *"
   timezone: "Etc/UTC"
   concurrencyPolicy: Forbid
   # Catch up a start missed by up to 30 minutes instead of skipping the cycle.
