@@ -14,10 +14,12 @@
 | 워크플로 | `.github/workflows/review-gate.yml` — `pull_request_target`, **base 브랜치 tip 을 체크아웃**해 base 쪽 판정기로 돌고, PR head 는 `refs/pull/<N>/head` 로 fetch 해 `git diff` 의 입력(데이터)으로만 쓴다. PR 코드는 실행하지 않는다. context 는 job env `CONTEXT` |
 | 게이트 | 기본 브랜치 ruleset `default`(id 23666459)의 required status check — `required`(integration 15368) · `review/manual-approval`(integration 미고정). `review/` 계열 required context 는 이것 하나다. 확인: `gh api "repos/dlddu/economic-opinion-trend-monitor/rules/branches/main" --jq '.[] \| select(.type=="required_status_checks") \| .parameters.required_status_checks[] \| "\(.context) integration=\(.integration_id // "any")"'` → `review/manual-approval integration=any` 가 있어야 한다 |
 | 사람 승인 | 수동 status. 승인할 수 있는 사람: 저장소 소유자(`dlddu`). PR 을 검토한 뒤 head 커밋에 붙인다: `gh api -X POST "repos/dlddu/economic-opinion-trend-monitor/statuses/<head sha>" -f state=success -f context=review/manual-approval -f description="수동 승인 — <승인자>" -f target_url=<PR URL>`. 사람의 지시로 도는 승인 전용 도구: reconciler `reconciler-manual-approval` 스킬(사람 세션 전용) → homelab-k3s-mcp `github_commit_status_create` — 붙일 수 있는 context 는 서버 env `GITHUB_COMMIT_STATUS_CONTEXT_PREFIXES` = `review/` 로 제한되고(`dlddu/homelab-k3s-mcp` `k8s/deployment.yaml`), 이 레포에서 그 네임스페이스의 required check 는 `review/manual-approval` 하나다. ruleset bypass · 관리자 머지 · required check 해제는 승인 경로가 아니다. 승인 뒤 새 푸시로 head 가 바뀌면 승인은 무효가 되고 판정기가 다시 판정한다 |
-| 마지막 재검토 | 2026-09-29 |
-| 다음 재검토 | 2026-12-28 |
+| 마지막 재검토 | 2026-12-29 |
+| 다음 재검토 | 2027-03-29 |
 
 재검토 때는 날짜만 옮기지 않는다: 아래 `surface` 블록이 여전히 위험을 다 담는지(ERE 가 모르는 새 저장 기술·새 디렉터리가 없는지), ruleset 의 bypass 목록이 비어 있는지(admin 권한 필요)를 사람이 보고 결과를 이 절에 한 줄로 남긴다.
+
+재검토 2026-12-29 — 이 재검토를 승인한 사람이 확인한 결과: ① `surface` 블록이 여전히 위험을 다 담는다 — ERE 사각지대에 새 저장 기술 0건(Go 의 `modernc.org/sqlite` 는 MA6 `go/internal/servingindex/**` 안에서 파생 인덱스만 쓸 뿐 레이크 기록 형식은 `data.jsonl` 이 그대로다 · `web/` 의 `localStorage`/`sessionStorage` 는 브라우저 UI 상태지 레이크가 아니다), 새 레이크 쓰기 디렉터리 0건(`web/`·`scripts/`·`tests/`·`docs/` 는 레이크에 쓰지 않는다), 표면 72건은 전부 MA1~MA6 또는 의도적 제외 5행에 귀속(미분류 0건). ② ruleset `default`(id 23666459) 의 bypass 목록은 비어 있다 — `GET /repos/dlddu/economic-opinion-trend-monitor/rulesets/23666459` 응답에 `bypass_actors` 항목이 없고 `current_user_can_bypass=never`.
 
 ## 수동 승인 케이스
 
