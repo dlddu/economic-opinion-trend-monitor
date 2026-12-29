@@ -64,6 +64,8 @@
 | `JRN-ingestion-recovery` | `docs/mockups/JRN-ingestion-recovery.html` | (없음 — 단계는 라우트 없는 화면 `integrity`) | `STP-spot-anomaly`, `STP-locate-gap`, `STP-diagnose-source`, `STP-backfill`, `STP-verify-integrity` |
 | `JRN-logic-backfill` | `docs/mockups/JRN-logic-backfill.html` | `reprocess` | `STP-scope-range`, `STP-dry-run`, `STP-run-reprocess`, `STP-compare-before-after`, `STP-publish` |
 | `JRN-judgment-debug` | `docs/mockups/JRN-judgment-debug.html` | (없음) | `STP-pin-record`, `STP-read-exchange`, `STP-check-input`, `STP-scan-run`, `STP-route-cause` |
+| `JRN-source-share` | `docs/mockups/JRN-source-share.html` | (없음 — 단계는 라우트 없는 화면 `source-compare`) | `STP-open-source-matrix`, `STP-switch-count`, `STP-scan-source-bias`, `STP-pick-cell` |
+| `JRN-subject-articles` | `docs/mockups/JRN-subject-articles.html` | (없음 — `fairness`, `trace` 를 `JRN-spike-verification` 와 공유) | `STP-open-article-list`, `STP-read-source-mix`, `STP-filter-source`, `STP-open-article` |
 
 #### 흡수된 화면의 판정 경계 (단계 ↔ 화면 id 귀속)
 
@@ -190,7 +192,7 @@ rct_20260928-0003이 정정했다. 설계 트래커 「등재된 편차」의 �
 선언하지 않으면 그 표면은 **어느 화면의 모집단에도 들어가지 않아** 판정면 밖에 영구히 남는다(설계 트래커의
 `JRN-spike-verification` 등재 인용 블록이 실측한 상태다).
 
-**규칙 1 미충족 여정 상한: 3** — 아직 여정 페이지가 없고 예외 등재도 없는 여정의 수다. 2026-09-19 `JRN-logic-backfill` 이관으로 처음 0 이 됐고, 2026-09-24 `JRN-judgment-debug` 여정 문서가 페이지보다 먼저 들어와 잠시 1 이었다가 같은 날 그 여정 페이지가 착지해 다시 0 이 됐다. **2026-11-02 관찰자 여정 재편으로 6 이 됐다** — 기능 중심 새 여정 6개(`JRN-subject-share`·`JRN-subject-sentiment`·`JRN-subject-articles`·`JRN-subject-trend`·`JRN-source-share`·`JRN-axis-share`)가 페이지 없이 들어왔고, 대체된 네 여정은 폐기 상태로 문서·페이지를 남겨 두었다(운영 여정 페이지의 좌측 네비·분기가 아직 그 페이지를 가리킨다). `scripts/check-journey-mockup.py` 가 이 값을 상한으로 읽는다 — 실측이 넘으면 실패하고, 밑돌면 이 값을 낮추라고 실패한다(래칫). 새 여정 페이지가 하나 착지할 때마다 이 값을 하나 낮춘다. **2026-11-04 `JRN-subject-share` 페이지 착지로 6 → 5, 같은 날 `JRN-subject-trend` 페이지 착지로 5 → 4, `JRN-subject-sentiment` 페이지 착지로 4 → 3.**
+**규칙 1 미충족 여정 상한: 1** — 아직 여정 페이지가 없고 예외 등재도 없는 여정의 수다. 2026-09-19 `JRN-logic-backfill` 이관으로 처음 0 이 됐고, 2026-09-24 `JRN-judgment-debug` 여정 문서가 페이지보다 먼저 들어와 잠시 1 이었다가 같은 날 그 여정 페이지가 착지해 다시 0 이 됐다. **2026-11-02 관찰자 여정 재편으로 6 이 됐다** — 기능 중심 새 여정 6개(`JRN-subject-share`·`JRN-subject-sentiment`·`JRN-subject-articles`·`JRN-subject-trend`·`JRN-source-share`·`JRN-axis-share`)가 페이지 없이 들어왔고, 대체된 네 여정은 폐기 상태로 문서·페이지를 남겨 두었다(운영 여정 페이지의 좌측 네비·분기가 아직 그 페이지를 가리킨다). `scripts/check-journey-mockup.py` 가 이 값을 상한으로 읽는다 — 실측이 넘으면 실패하고, 밑돌면 이 값을 낮추라고 실패한다(래칫). 새 여정 페이지가 하나 착지할 때마다 이 값을 하나 낮춘다. **2026-11-04 `JRN-subject-share` 페이지 착지로 6 → 5, 같은 날 `JRN-subject-trend` 페이지 착지로 5 → 4, `JRN-subject-sentiment` 페이지 착지로 4 → 3.** **2026-12-29 `JRN-source-share`·`JRN-subject-articles` 페이지 동시 착지로 3 → 1** (남은 1건은 `JRN-axis-share` — 같은 날 `rct_20261224-0001` 의 PR #306 이 그려 놓는다).
 
 **규칙 5 미충족 mockup 페이지 상한: 0** — 개정된 규칙 5(프로토타입 충실도 (a)~(h))를 아직 충족하지
 않는 mockup 페이지의 수다. 화면 단위 스냅샷은 여정 워크스루가 아니라 (a)(c)(e)를 구조적으로 만족할 수
@@ -232,7 +234,7 @@ rct_20260928-0003이 정정했다. 설계 트래커 「등재된 편차」의 �
 **근거가 하나도 없는 표면은 그리지 않는다**(2026-10-17, 요건 9 도입 때 목업 전용 표면을 걷어냈다 —
 걷어낸 목록은 여정별 「걷어낸 목업 전용 표면」).
 
-라우트 없는 화면 id: `integrity`
+라우트 없는 화면 id: `integrity`, `source-compare`
 
 #### `JRN-daily-scan`
 
@@ -849,6 +851,61 @@ DOM 순서가 함께 맞는다. 같은 화면이 다섯 단계에 있으므로 �
 > 이 페이지가 그리는 기록(실행·호출)은 PRD-4 AC4.1~4.3 이 요구하는 계약이며 계약·조회 경로(`/api/debug` · `/api/debug/records`)·
 > 화면(`Debug.tsx`)이 모두 제품에 착지해 있다.
 
+#### `JRN-source-share`
+
+| 단계 | 화면 id | 근거 |
+|---|---|---|
+| `STP-open-source-matrix` | `source-compare` | AC3.11 · AC1.3 · 여정 문서 §3 1단계(기간 선택 · 축으로 출처 묶음 접기/펼치기 · 색 농도 표 18×25 · 행 끝 출처 기사 수) · 「셀 = 출처 내 비율」을 표 머리에 명시 |
+| `STP-switch-count` | `source-compare` | AC3.8 · 같은 화면 — 표 머리의 비율/건수 전환 · 행 끝 출처 기사 수 · 최소 표본 미만 행의 「표본 부족」 표기 |
+| `STP-scan-source-bias` | `source-compare` | AC3.11 · 같은 화면 — 행·열 머리 정렬 · 선택 행·열 강조 |
+| `STP-pick-cell` | `source-compare` | AC3.11 · 같은 화면 — 셀 선택 → 분위기·원문·추세 세 갈래 진입 · 출처 조건 고정 표기 |
+
+| 상태 id | 단계 | 화면 id | 방식 | 상태 | 근거 | 도달 경로 |
+|---|---|---|---|---|---|---|
+| `matrix-loading` | `STP-open-source-matrix` | `source-compare` | 얹힘 | 표 집계 중 — 표 대신 「불러오는 중…」 · 축 묶음·대상 정렬은 그대로 | AC3.11 · 집계 단위를 바꾸면 표를 다시 그리는 것과 같은 흐름 | 기간을 바꾼 직후 · 딥링크 `#STP-open-source-matrix/matrix-loading` |
+| `matrix-empty` | `STP-open-source-matrix` | `source-compare` | 얹힘 | 기간 안에 집계된 기사가 0건 — 색 농도 표를 그리지 않고 「표시할 대상 없음」 안내 | AC3.11 · 구현의 빈 집계 처리와 같은 취급 | 기간을 공집합 구간으로 · 딥링크 `#STP-open-source-matrix/matrix-empty` |
+| `matrix-api-error` | `STP-open-source-matrix` | `source-compare` | 얹힘 | 집계 응답 실패 — 표 없이 「API 오류」 안내 · 재시도 안내 | AC3.11 · 구현의 `error` 분기 | 딥링크 `#STP-open-source-matrix/matrix-api-error` |
+| `source-no-collect` | `STP-open-source-matrix` | `source-compare` | 얹힘 | 기간 내 수집 0건 출처 행 — 「수집 없음」으로 표기하고 0 비율로 칠하지 않는다 | 여정 문서 §4 5행 | 딥링크 `#STP-open-source-matrix/source-no-collect` |
+| `thin-sample` | `STP-switch-count` | `source-compare` | 얹힘 | 출처 기사 수가 최소 표본 미만 — 행을 흐리게 하고 「표본 부족」을 건수 대신 표기 | 여정 문서 §3 2단계 페인포인트 · AC3.8 (건수 전환은 이 표본 편차를 드러내는 수단) | 건수로 전환한 뒤 표본이 적은 행을 고르면 · 딥링크 `#STP-switch-count/thin-sample` |
+| `bias-empty` | `STP-scan-source-bias` | `source-compare` | 얹힘 | 쏠림 후보 없음 — 행·열 정렬 결과가 고르게 분포했다는 안내와 원문 목록 진입 안내 | 여정 문서 §3 3단계 | 딥링크 `#STP-scan-source-bias/bias-empty` |
+| `cell-lost` | `STP-pick-cell` | `source-compare` | 얹힘 | 승계된 출처·대상 조건이 유실됨 — 셀 선택 없이 상세로 들어갈 수 없다는 안내 | 여정 문서 §3 4단계 페인포인트 | 딥링크 `#STP-pick-cell/cell-lost` |
+
+**의도적 제외**
+- 축 단위 비교(3축 요약 대조)는 이 여정의 몫이 아니다 — 여정 문서가 「축 단위 비교는 `JRN-axis-share` 가 맡는다」로 정했고, 그 화면은 `JRN-axis-share` 여정 페이지가 `axis-compare` 로 그린다. 이 페이지에는 축 묶음 접기/펼치기만 두고 축 요약 대조 표는 두지 않는다.
+- 원문·분위기·추세 세 갈래 진입은 **이 여정 밖의 여정으로의 인계**다 — 그 여정들의 화면(`JRN-subject-articles`·`JRN-subject-sentiment`·`JRN-subject-trend`)이 각각의 페이지다.
+- AC 번호·단계 식별자·터치포인트는 제품 평면에 두지 않는다 — 문서 메타이므로 `<details data-meta-layer>` 보조 레이어에만 적는다.
+- 색 농도 셀의 개별 수치는 전부 예시(mock) 값이다 — 18개 출처 × 25개 대상 카테고리.
+
+#### `JRN-subject-articles`
+
+| 단계 | 화면 id | 근거 |
+|---|---|---|
+| `STP-open-article-list` | `fairness` | AC3.12 · AC3.2 · AC1.7 · 여정 문서 §3 1단계(승계된 조건 표기 · 기사 행(제목 · 출처 · 수집 시각 · 분위기 · 본문 중복 여부)) · `Fairness.tsx` 의 기여 뉴스 목록 |
+| `STP-read-source-mix` | `fairness` | AC3.12 · 같은 화면 — 목록 위 출처 구성 요약(출처 · 건수 · 정규화 후 기여 비중 · 최다 출처 비중) · 요약 머리에 「기여 비중은 기사 수 제곱근 가중의 결과」를 명시 |
+| `STP-filter-source` | `fairness` | AC3.12 · 같은 화면 — 요약 행을 눌러 그 출처만 남기는 필터 · 적용 중 필터 표기 · 한 번에 해제 |
+| `STP-open-article` | `trace` | AC2.6 · AC1.4 · AC2.3 · 여정 문서 §3 4단계(보존 원문 전체 · 원문 링크 상태 배지 · 분석 결과(서술 대상 · 카테고리 · 분위기) · 판단 근거) · `Trace.tsx` |
+
+| 상태 id | 단계 | 화면 id | 방식 | 상태 | 근거 | 도달 경로 |
+|---|---|---|---|---|---|---|
+| `list-loading` | `STP-open-article-list` | `fairness` | 얹힘 | 기사 목록 집계 중 — 표 대신 「불러오는 중…」 | AC3.2 · `Fairness.tsx` (`!data && !error`) | 딥링크 `#STP-open-article-list/list-loading` |
+| `list-empty` | `STP-open-article-list` | `fairness` | 얹힘 | 집계된 기사가 0건 — 「기사가 없습니다」 안내 | AC3.2 · `Fairness.tsx` (`data && !rows.length`) | 딥링크 `#STP-open-article-list/list-empty` |
+| `list-api-error` | `STP-open-article-list` | `fairness` | 얹힘 | 목록 응답 실패 — 「API 오류」 안내 | AC3.2 · 구현의 `error` 분기 | 딥링크 `#STP-open-article-list/list-api-error` |
+| `list-count-mismatch` | `STP-open-article-list` | `fairness` | 얹힘 | 목록 건수가 순위 화면의 원시 건수와 다름 — 「다른 계산을 의심하세요」 안내 | 여정 문서 §3 1단계 페인포인트 · AC3.8 | 딥링크 `#STP-open-article-list/list-count-mismatch` |
+| `mix-loading` | `STP-read-source-mix` | `fairness` | 얹힘 | 출처 구성 요약 재계산 중 — 요약 표만 「계산 중…」 | AC3.12 · 기여 비중은 기사 수 제곱근 가중 | 딥링크 `#STP-read-source-mix/mix-loading` |
+| `mix-empty` | `STP-read-source-mix` | `fairness` | 얹힘 | 출처 구성 요약이 비어 있음 — 「집계된 기사가 없습니다」 | AC3.12 · `Fairness.tsx` (`src-empty`) | 딥링크 `#STP-read-source-mix/mix-empty` |
+| `filter-empty` | `STP-filter-source` | `fairness` | 얹힘 | 고른 출처로 좁힌 결과 0건 — 필터 해제 안내 | 여정 문서 §3 3단계 | 딥링크 `#STP-filter-source/filter-empty` |
+| `article-loading` | `STP-open-article` | `trace` | 얹힘 | 원문 상세 조회 중 — 본문 영역만 「불러오는 중…」 | AC1.4 · `Trace.tsx` | 딥링크 `#STP-open-article/article-loading` |
+| `article-link-dead` | `STP-open-article` | `trace` | 얹힘 | 원문 링크 만료·404 — 보존 원문 전체를 대신 보여 주고 링크 상태를 배지로 명시 | 여정 문서 §4 1행 · AC1.4 | 딥링크 `#STP-open-article/article-link-dead` |
+| `article-missing` | `STP-open-article` | `trace` | 얹힘 | 보존 원문 자체가 없음 — 「보존된 원문이 없습니다」 · 링크 상태 배지와 함께 안내 | 여정 문서 §4 1행 · AC1.4 | 딥링크 `#STP-open-article/article-missing` |
+| `article-unanalyzed` | `STP-open-article` | `trace` | 얹힘 | 미분석 기사 — 분위기 칸이 「미분석」 · 판단 근거 없음 안내 | 여정 문서 §4 2행 · AC2.5 | 딥링크 `#STP-open-article/article-unanalyzed` |
+
+**의도적 제외**
+- 원문 정규화 전/후 비교 표는 이 여정의 몫이 아니다 — 정규화 편차를 다루는 것은 `JRN-spike-verification` 여정(폐기 상태·페이지 잔존)의 몫이고, 이 여정 문서는 「정규화 후 기여 비중」만 다룬다. 같은 화면 id(`fairness`)의 구조가 여정마다 같아야 하므로 그 표면은 이 페이지에도 **숨김(`hidden`) 상태로 두고 어느 단계에서도 열지 않는다** — R14 의 「같은 화면은 같은 구조」 규약 때문이고, 이 표면이 새 여정의 근거(AC3.12 출처 구성 요약)와 어긋난다는 뜻은 아니다.
+- 원문 링크는 외부 주소를 `href` 가 아니라 `data-url` 로 두고 스크립트가 새 탭으로 연다 — 규칙 5(h) 정적 동작(외부 자원 0건)을 지키기 위한 저장소 관례다.
+- 분류 오류 재처리(§4 3행)·중복 수집 의심(§4 4행)은 **상태가 아니라 운영 여정으로의 인계**다 — `JRN-logic-backfill`·`JRN-ingestion-recovery` 여정 페이지가 그 화면을 그린다.
+- AC 번호·단계 식별자·터치포인트는 제품 평면에 두지 않는다 — 문서 메타이므로 `<details data-meta-layer>` 보조 레이어에만 적는다.
+- 기사 데이터는 전부 예시(mock) 값이다.
+
 ## 화면 → 여정 단계 → 가치 → 디자인 시스템 항목
 
 ### 여정 페이지 · `JRN-daily-scan` 아침 정기 스캔
@@ -893,6 +950,18 @@ DOM 순서가 함께 맞는다. 같은 화면이 다섯 단계에 있으므로 �
 - **가치**: V5 원문 추적성·재처리 (페르소나 P2 운영자)
 - **디자인 시스템 항목**: `TKN-surface`, `TKN-ink`, `TKN-line`, `TKN-brand`, `TKN-sentiment`, `TKN-type`, `TKN-radius`, `TKN-shadow`, `PAT-screen-shell`, `PAT-integrity-panel`, `CMP-card`, `CMP-table`, `CMP-kv`, `CMP-badge`, `CMP-note`, `CMP-metric`, `CMP-mapstrip`
 
+### 여정 페이지 · `JRN-source-share` 출처별 서술 대상 비율 비교
+- **여정 단계**: `JRN-source-share` / `STP-open-source-matrix`(AC3.11), `STP-switch-count`(AC3.8), `STP-scan-source-bias`(AC3.11), `STP-pick-cell`(AC3.11)
+- **파일**: `docs/mockups/JRN-source-share.html` (라우트 없는 화면 `source-compare` — 구현 라우트가 아직 없다)
+- **가치**: V4 수집원 편차를 보정한 공정한 비교
+- **디자인 시스템 항목**: `TKN-surface`, `TKN-ink`, `TKN-line`, `TKN-brand`, `TKN-axis`, `TKN-type`, `TKN-radius`, `TKN-shadow`, `PAT-screen-shell`, `CMP-card`, `CMP-table`, `CMP-legend`, `CMP-kv`, `CMP-badge`, `CMP-note`, `CMP-norm-toggle`, `CMP-metric`
+
+### 여정 페이지 · `JRN-subject-articles` 서술 대상 원문 목록 조회
+- **여정 단계**: `JRN-subject-articles` / `STP-open-article-list`(AC3.12·AC3.2·AC1.7), `STP-read-source-mix`(AC3.12), `STP-filter-source`(AC3.12), `STP-open-article`(AC2.6·AC1.4·AC2.3)
+- **파일**: `docs/mockups/JRN-subject-articles.html` (화면 `fairness`·`trace` 를 `JRN-spike-verification` 와 공유 — 같은 화면은 구조가 같아야 한다)
+- **가치**: V5 원문 추적성과 재처리 가능성, V4 수집원 편차를 보정한 공정한 비교
+- **디자인 시스템 항목**: `TKN-surface`, `TKN-ink`, `TKN-line`, `TKN-brand`, `TKN-axis`, `TKN-type`, `TKN-radius`, `TKN-shadow`, `PAT-screen-shell`, `PAT-lineage`, `CMP-card`, `CMP-table`, `CMP-ranklist`, `CMP-kv`, `CMP-badge`, `CMP-note`, `CMP-metric`
+
 ## 화면 간 이동(클릭 동선, 실제 링크)
 - `JRN-daily-scan.html` 안에서는 단계 레일·화면 안의 주요 행동 버튼·`#STP-<슬러그>` 딥링크로 5단계를 이동하고, §분기 4행이 각각 `#STP-scan-delta`·`JRN-spike-verification.html#STP-notice-spike`·`JRN-axis-contrast.html#STP-open-compare`·`#STP-open-brief`로 이동한다
 - 좌측 네비(`<a href>`)는 화면 **8항목**(`dash`·`trend`·`compare`·`sentiment`·`fairness`·`trace`·`reprocess`·`debug` — `nav.ts` 의 `SCREENS` 와 같은 순서·라벨)이고, 목적지는 **6파일**이다(`JRN-daily-scan.html`·`JRN-sentiment-shift.html`·`JRN-axis-contrast.html`·`JRN-spike-verification.html`·`JRN-logic-backfill.html`·`JRN-judgment-debug.html`). **`JRN-ingestion-recovery.html` 은 좌측 네비의 목적지가 아니다** — `reprocess` 항목은 화면 id 규약에 따라 그 화면을 흡수한 `JRN-logic-backfill.html#STP-scope-range` 를 가리키고, 수집 복구 여정 페이지로는 허브와 다른 여정의 이탈 컨트롤로 들어간다. 그래서 네비 목적지 수와 여정 페이지 실측 수는 서로 다른 축이다. 흡수된 일곱 화면은 항목을 유지한 채 흡수한 여정 페이지로 가며, 한 페이지를 나눠 쓰는 `dash`·`trend` 와 `fairness`·`trace` 는 각각 `#STP-open-brief`/`#STP-drill-trend`, `#STP-check-normalized`/`#STP-open-origin` 앵커로 갈라진다. `index.html`은 `JRN-daily-scan.html`로 리다이렉트
@@ -904,7 +973,10 @@ DOM 순서가 함께 맞는다. 같은 화면이 다섯 단계에 있으므로 �
 - `JRN-judgment-debug.html` 안에서는 같은 방식으로 5단계를 이동하고, §분기 7행이 `#STP-scan-run`·`#STP-check-input`·`#STP-read-exchange`·`JRN-logic-backfill.html#STP-dry-run`·`JRN-ingestion-recovery.html#STP-locate-gap`·`JRN-logic-backfill.html#STP-scope-range`·`#STP-pin-record` 로 이동한다. 좌측 네비 `debug` 항목(`판단 디버깅`)이 이 페이지 `#STP-pin-record` 로 들어온다. 화면 1(고른 결과)과 화면 3(보관된 원문)의 「원문 추적 상세」 CTA 는 고른 결과를 `?record_id=` 로 실어 `JRN-spike-verification.html#STP-open-origin` 에 착지한다 — 분기가 아니라 화면 간 이동이라 §4 분기(`data-goto`)로 세지 않는다. 구현의 `/trace` 는 2026-09-24 부터 `?record_id=` 를 읽어 그 기사로 바로 열고, 화면에서 조회하면 주소에 되써 링크로 공유된다(`web/src/screens/Trace.tsx`)
 - **여정 사이의 인계는 이제 예외 없이 상대 여정의 단계에 착지한다** — 이전에는 `JRN-axis-contrast`의 「정규화로 확인」이 `fairness.html`로, `JRN-sentiment-shift`의 「원문 확인」이 `trace.html`로, 세 여정의 재처리 인계가 `reprocess.html`로 갔지만, 그 분기들이 선언한 대상은 처음부터 상대 여정의 **단계**였다. 화면 파일이 모두 흡수된 지금 그 괴리는 남아 있지 않다(`JRN-spike-verification` 의 「수집 이상 점검하기」가 선언 대상 `JRN-ingestion-recovery#STP-spot-anomaly` 와 달리 `reprocess.html` 을 가리키던 것도 이번에 바로잡았다)
 
-## 여정 단계 커버리지 (34/34 완전 · 0 부분 · 0 미시각화)
+- `JRN-source-share.html` 안에서는 단계 레일·화면 안의 주요 행동 버튼·`#STP-<슬러그>` 딥링크로 4단계를 이동하고, §분기 6행이 각각 `JRN-subject-articles.html#STP-open-article-list`·`JRN-subject-sentiment.html#STP-open-subject-sentiment`·`JRN-subject-trend.html#STP-open-subject-trend`·`../reader.html?doc=user-journeys/JRN-axis-share.md#STP-open-axis-compare`·`#STP-open-source-matrix`·`JRN-ingestion-recovery.html#STP-spot-anomaly` 로 이동한다
+- `JRN-subject-articles.html` 안에서는 같은 방식으로 4단계를 이동하고, §분기 5행이 각각 `#STP-open-article`·`#STP-open-article-list`·`JRN-logic-backfill.html#STP-scope-range`·`JRN-ingestion-recovery.html#STP-spot-anomaly`·`JRN-subject-trend.html#STP-open-subject-trend` 로 이동한다
+
+## 여정 단계 커버리지 (54/54 완전 · 0 부분 · 0 미시각화)
 
 여정 문서를 맥락 기준으로 재작성하면서 단계가 19개 → 30개로 늘었고, 화면 단위 mockup 이 아직 못 따라온 구간이 드러났다.
 
@@ -920,6 +992,8 @@ DOM 순서가 함께 맞는다. 같은 화면이 다섯 단계에 있으므로 �
 | `JRN-ingestion-recovery` | `STP-spot-anomaly`, `STP-locate-gap`, `STP-diagnose-source`, `STP-backfill`, `STP-verify-integrity` | `JRN-ingestion-recovery.html` (여정 페이지) | 🟢 |
 | `JRN-logic-backfill` | `STP-scope-range`, `STP-dry-run`, `STP-run-reprocess`, `STP-compare-before-after`, `STP-publish` | `JRN-logic-backfill.html` (여정 페이지) | 🟢 |
 | `JRN-judgment-debug` | `STP-pin-record`, `STP-read-exchange`, `STP-check-input`, `STP-scan-run`, `STP-route-cause` | `JRN-judgment-debug.html` (여정 페이지) | 🟢 |
+| `JRN-source-share` | `STP-open-source-matrix`, `STP-switch-count`, `STP-scan-source-bias`, `STP-pick-cell` | `JRN-source-share.html` (여정 페이지) | 🟢 |
+| `JRN-subject-articles` | `STP-open-article-list`, `STP-read-source-mix`, `STP-filter-source`, `STP-open-article` | `JRN-subject-articles.html` (여정 페이지) | 🟢 |
 
 2026-09-24 `JRN-judgment-debug` 는 여정 문서가 먼저 들어와 한때 다섯 단계가 미시각화였고, 같은 날 여정 페이지가 착지해 해소됐다.
 
@@ -933,7 +1007,7 @@ DOM 순서가 함께 맞는다. 같은 화면이 다섯 단계에 있으므로 �
 | V5 원문 추적·재처리 | `JRN-spike-verification`, `JRN-ingestion-recovery`, `JRN-logic-backfill`, `JRN-judgment-debug` |
 
 ## 알려진 정제 항목 (mockup 한정)
-- **여정↔mockup 1:1 이관 — 옛 일곱 여정은 2026-09-24 완료, 2026-11-02 재편 후 여정 페이지 보유 10/13**: 재편 전 일곱 여정 전부가 여정 페이지를 갖고(2026-09-24 신설 `JRN-judgment-debug` 는 문서와 같은 날 페이지 착지), 화면 단위 mockup 은 0개다(진입 리다이렉트 `index.html` 만 남는다). 이관 순서는 **화면 소유가 배타적인 여정부터**였다 — `sentiment`·`compare` 는 각각 그 여정 전용, `trace` 는 `JRN-spike-verification` 단독 소유, `fairness` 는 그 여정이 3단계의 주 터치포인트로 쓰고 나머지 1건은 `JRN-sentiment-shift` 의 보조 참조뿐, `dash`·`trend` 는 `JRN-daily-scan` 단독 소유였고, **두 운영 여정이 공유한 `reprocess` 가 마지막**이었다. 공유 화면이라 규약대로 **그 화면을 쓰는 여정이 전부 이관될 때** 흡수·삭제했다 — 2026-09-19 `JRN-logic-backfill` 이관이 그 시점이고, 같은 슬라이스가 마지막 🔴 미시각화 2건(`STP-dry-run`·`STP-publish`)의 제품 범위를 확정해 화면으로 그렸다. 두 래칫(「규칙 1 미충족 여정 상한」·「규칙 5 미충족 mockup 페이지 상한」)이 함께 0 으로 내려갔다.
+- **여정↔mockup 1:1 이관 — 옛 일곱 여정은 2026-09-24 완료, 2026-11-02 재편 후 여정 페이지 보유 12/13**: 재편 전 일곱 여정 전부가 여정 페이지를 갖고(2026-09-24 신설 `JRN-judgment-debug` 는 문서와 같은 날 페이지 착지), 화면 단위 mockup 은 0개다(진입 리다이렉트 `index.html` 만 남는다). 이관 순서는 **화면 소유가 배타적인 여정부터**였다 — `sentiment`·`compare` 는 각각 그 여정 전용, `trace` 는 `JRN-spike-verification` 단독 소유, `fairness` 는 그 여정이 3단계의 주 터치포인트로 쓰고 나머지 1건은 `JRN-sentiment-shift` 의 보조 참조뿐, `dash`·`trend` 는 `JRN-daily-scan` 단독 소유였고, **두 운영 여정이 공유한 `reprocess` 가 마지막**이었다. 공유 화면이라 규약대로 **그 화면을 쓰는 여정이 전부 이관될 때** 흡수·삭제했다 — 2026-09-19 `JRN-logic-backfill` 이관이 그 시점이고, 같은 슬라이스가 마지막 🔴 미시각화 2건(`STP-dry-run`·`STP-publish`)의 제품 범위를 확정해 화면으로 그렸다. 두 래칫(「규칙 1 미충족 여정 상한」·「규칙 5 미충족 mockup 페이지 상한」)이 함께 0 으로 내려갔다.
 - **`STP-pick-outlier` 클릭 동선**: 해소됨(2026-08-31). 여정 페이지의 격차 후보 행을 클릭하면 선택 대상을 유지한 채 `STP-verify-in-trend` 상세로 전진한다.
 - **미시각화 단계 0개**: 2026-09-24 신설 `JRN-judgment-debug` 의 다섯 단계는 같은 날 여정 페이지로 해소됐다. 그 이전의 마지막 2건(`STP-dry-run`·`STP-publish`)이 2026-09-19 `JRN-logic-backfill` 이관으로 해소됐다. 둘 다 「제품에 둘 것인지」가 선행 판단이었고 이 슬라이스가 **둔다**로 확정했다 — 표본 실행은 전량 실행의 관문(표본이 의도와 어긋나면 전량이 잠긴다)으로, 반영·롤백은 근거를 함께 적는 결정 기록으로 그렸다. 결정의 영속화(재처리 이력·소비자 화면 주석)는 여정 문서가 파킹한 백로그 그대로다. 앞선 해소: `STP-backfill` 은 `JRN-ingestion-recovery` 이관(2026-09-19), `STP-shortlist` 는 `JRN-daily-scan` 이관(2026-09-18). 🟠 부분 시각화였던 `STP-diagnose-source`·`STP-verify-integrity` 도 같은 흐름에서 닫혔다.
 - **`STP-judge` 판정 화면**: 해소됨(2026-09-18). 여정 페이지가 앞 단계에서 모은 근거를 요약하고 「유효한 신호」/「수집 편중」 두 갈래로 세션을 닫는 화면을 갖는다. 여정 문서가 이 단계의 페인포인트로 적은 **「검증 이력·플래그 남기기」는 문서 자신이 「현재 범위 밖, 백로그 후보」로 파킹**한 항목이라 이 슬라이스에서 만들지 않았다 — 판정은 세션 안에서만 유지된다(「상태 변형 등재」의 `recorded` 행 참조).
