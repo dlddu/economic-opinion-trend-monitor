@@ -9,9 +9,9 @@
 ## 현재 상태 요약
 - 정의된 가치: **5개** (V1~V5, 가치 문서에서 참조)
 - 사용자 여정: **13개** (`JRN-*`, 여정당 문서 하나 · 현행 9개 39단계 + 폐기 4개 19단계 · 가치 연결됨 13개 / 미연결 0개)
-- Mockup: **여정 페이지 9개 + 진입 리다이렉트 1개** (페이지별 자립형 HTML, CSS·JS 인라인)
+- Mockup: **여정 페이지 10개 + 진입 리다이렉트 1개** (페이지별 자립형 HTML, CSS·JS 인라인)
 - 디자인 시스템: **정의됨** (토큰 9 · 컴포넌트 19 · 패턴 9)
-- **건강 상태**: 🟡 **주의** — 2026-11-02 관찰자 여정을 기능 중심 6개(`JRN-subject-share`·`JRN-subject-sentiment`·`JRN-subject-articles`·`JRN-subject-trend`·`JRN-source-share`·`JRN-axis-share`)로 재편했고, 새 여정은 아직 페이지가 거의 없다 — 허브 여정 `JRN-subject-share` 가 2026-11-04 에 첫 페이지로 착지하고 여정 페이지 보유 9/13 이며 「규칙 1 미충족 여정 상한」은 4 다(`JRN-subject-trend` 가 같은 날 두 번째 페이지로 착지). 대체된 네 여정(`JRN-daily-scan`·`JRN-spike-verification`·`JRN-axis-contrast`·`JRN-sentiment-shift`)은 폐기 상태로 문서·페이지를 남겨 두었고, 새 여정 페이지가 착지하는 PR 에서 걷어 낸다. 가치↔여정 연결은 끊김이 없다.
+- **건강 상태**: 🟡 **주의** — 2026-11-02 관찰자 여정을 기능 중심 6개(`JRN-subject-share`·`JRN-subject-sentiment`·`JRN-subject-articles`·`JRN-subject-trend`·`JRN-source-share`·`JRN-axis-share`)로 재편했고, 새 여정은 아직 페이지가 거의 없다 — 허브 여정 `JRN-subject-share` 가 2026-11-04 에 첫 페이지로 착지하고 여정 페이지 보유 10/13 이며 「규칙 1 미충족 여정 상한」은 3 이다(`JRN-subject-trend` 가 같은 날 두 번째, `JRN-subject-sentiment` 가 세 번째 페이지로 착지). 대체된 네 여정(`JRN-daily-scan`·`JRN-spike-verification`·`JRN-axis-contrast`·`JRN-sentiment-shift`)은 폐기 상태로 문서·페이지를 남겨 두었고, 새 여정 페이지가 착지하는 PR 에서 걷어 낸다. 가치↔여정 연결은 끊김이 없다.
 - **재편 이전 상태(이력)**: 가치↔여정 연결은 끊김이 없다. 옛 일곱 여정의 여정 단위 이관은 2026-09-24 에 끝났고(`JRN-sentiment-shift` 2026-08-30 · `JRN-axis-contrast` 2026-08-31 · `JRN-spike-verification` 2026-09-18 · `JRN-daily-scan` 2026-09-18 · `JRN-ingestion-recovery` 2026-09-19 · `JRN-logic-backfill` 2026-09-19 · `JRN-judgment-debug` 2026-09-24 — 여정 문서와 같은 날 페이지 착지), 화면 단위 mockup 은 남아 있지 않다. **미시각화 0단계 · 부분 시각화 0단계**이며, 두 래칫(「규칙 1 미충족 여정 상한」·「규칙 5 미충족 mockup 페이지 상한」)이 모두 0 이라 여정이 하나 늘고 페이지가 따라오지 않으면 그 즉시 PR 이 빨개진다. `JRN-judgment-debug` 페이지는 화면 id `debug` 로 좌측 네비에 들어갔고(2026-09-24), 구현 `Debug.tsx` 도 2026-09-28 에 서서 `BUILT` 에 들어갔다 — 그 페이지의 다섯 단계 중 두 단계의 목업↔구현 편차는 아래 허용목록이 받고 나머지는 후속이다.
   가치 측 전제 위험(제품 소유자 미지정)은 product-doc-engineer 영역으로 별도 추적된다.
 
@@ -21,7 +21,7 @@
 | 사용자 여정 | `user-journeys/JRN-*.md` (7개) + `user-journeys/README.md` (인덱스·구 식별자 매핑) |
 | 디자인 시스템 | `design-system/econ-opinion-monitor-design-system.md` |
 | Mockup 인덱스 | `mockups/econ-opinion-monitor-mockup-index.md` |
-| Mockup — 여정 페이지 | `mockups/JRN-subject-share.html` · `mockups/JRN-subject-trend.html` · `mockups/JRN-sentiment-shift.html` · `mockups/JRN-axis-contrast.html` · `mockups/JRN-spike-verification.html` · `mockups/JRN-daily-scan.html` · `mockups/JRN-ingestion-recovery.html` · `mockups/JRN-logic-backfill.html` · `mockups/JRN-judgment-debug.html` (여정 하나 = 페이지 하나, 클릭되는 제품 프로토타입) |
+| Mockup — 여정 페이지 | `mockups/JRN-subject-share.html` · `mockups/JRN-subject-trend.html` · `mockups/JRN-subject-sentiment.html` · `mockups/JRN-sentiment-shift.html` · `mockups/JRN-axis-contrast.html` · `mockups/JRN-spike-verification.html` · `mockups/JRN-daily-scan.html` · `mockups/JRN-ingestion-recovery.html` · `mockups/JRN-logic-backfill.html` · `mockups/JRN-judgment-debug.html` (여정 하나 = 페이지 하나, 클릭되는 제품 프로토타입) |
 | Mockup — 진입 리다이렉트 | `mockups/index.html` (`JRN-daily-scan.html` 로 보낸다). **화면 단위 mockup 은 0개다** — 마지막이던 `reprocess.html` 은 2026-09-19 `JRN-logic-backfill` 이관으로 흡수·삭제됐다(공유 화면이라 그 화면을 쓰는 여정이 전부 이관되는 시점까지 존속했다). 흡수된 `dashboard`·`trend`·`compare`·`sentiment`·`fairness`·`trace`·`reprocess` 는 파일이 삭제됐고 화면 id 는 인덱스의 「흡수된 화면의 표기 규약」에 따라 존속한다 |
 | 여정 mockup 게이트 | `scripts/check-journey-mockup.py`(정적 R1~R11 — R10 서술 숫자 ↔ 실측, R11 이 표의 mockup 등재 ↔ 실파일) · `scripts/check-journey-flow.js`(DOM 하네스) · `scripts/journey-scenarios/<여정 식별자>.js`(페이지별 조작) · `.github/workflows/docs-journey-mockup.yml` |
 | 설계·UX 상태 추적 | `econ-opinion-monitor-design-tracker.md` |
@@ -48,6 +48,7 @@
 |------|---------|--------|------|----------|
 | `JRN-subject-share` | 4 | 4 | 0 | 0 |
 | `JRN-subject-trend` | 4 | 4 | 0 | 0 |
+| `JRN-subject-sentiment` | 4 | 4 | 0 | 0 |
 | `JRN-daily-scan` | 4 | 4 | 0 | 0 |
 | `JRN-spike-verification` | 6 | 6 | 0 | 0 |
 | `JRN-axis-contrast` | 5 | 5 | 0 | 0 |
@@ -55,7 +56,7 @@
 | `JRN-ingestion-recovery` | 5 | 5 | 0 | 0 |
 | `JRN-logic-backfill` | 5 | 5 | 0 | 0 |
 | `JRN-judgment-debug` | 5 | 5 | 0 | 0 |
-| **합계** | **42** | **42** | **0** | **0** |
+| **합계** | **46** | **46** | **0** | **0** |
 
 ## 규칙 8 예외 등재 (mockup 을 두지 않기로 한 여정)
 
@@ -85,8 +86,8 @@
 
 ### 🔴 가치 측 위험 (존재 이유 불분명)
 - **고아 여정**: (없음) — 7개 여정 모두 존재하는 가치를 참조함.
-- **고아 mockup**: (없음) — 여정 페이지 9개(+ 진입 리다이렉트 1개) 모두 여정 단계·가치에 매핑됨.
-- **인덱스 누락 mockup**: (없음) — 실파일 10개(여정 페이지 9개 + 진입 리다이렉트 1개)가 모두 인덱스에 등재됨.
+- **고아 mockup**: (없음) — 여정 페이지 10개(+ 진입 리다이렉트 1개) 모두 여정 단계·가치에 매핑됨.
+- **인덱스 누락 mockup**: (없음) — 실파일 11개(여정 페이지 10개 + 진입 리다이렉트 1개)가 모두 인덱스에 등재됨.
 
 ### 🟢 시각화 누락 (해소됨)
 - **미시각화 단계 0개**: 2026-09-24 신설 `JRN-judgment-debug` 의 다섯 단계(`STP-pin-record`·`STP-read-exchange`·`STP-check-input`·`STP-scan-run`·`STP-route-cause`)는 여정 문서가 먼저 들어와 잠시 미시각화였다가 같은 날 여정 페이지로 해소됐다. 그 이전의 마지막 2건(`STP-dry-run`·`STP-publish`)이 2026-09-19 `JRN-logic-backfill` 이관으로 해소됐다 — 표본 실행을 전량 실행의 관문으로, 반영·롤백을 근거와 함께 남기는 결정 기록으로 그렸다. 앞선 해소: `STP-backfill`(2026-09-19 `JRN-ingestion-recovery`), `STP-judge`(2026-09-18 `JRN-spike-verification`), `STP-shortlist`(2026-09-18 `JRN-daily-scan`). 다만 이 단계들이 적은 **검증 이력·플래그 / 북마크·워치리스트 / 재처리 이력·소비자 주석의 영속화는 여정 문서가 파킹한 백로그** 그대로이고, 판정도 추림도 재처리 결정도 세션 안에서만 유지된다.
@@ -132,6 +133,7 @@
 > · `dash` `STP-notice-spike` 착지 — 「튀는 값」·「이 급등은 진짜인가」 카드와 「밤사이 변화」 이탈 배너 해소 · 오배치 해소 · `fairness` 급등 소멸 배너 해소 · 잔여 3행 신설(`dash` 2 · `fairness` 1) · `trend` 구현 전용 이탈 1행 신설 · `비교 기준 구간` 행 재판정 유지(#265 (squash))
 > · **요건 9 구현 완전성 — 여정 페이지 7장 재작업(#267 (squash))**: 단계마다 구현 화면 전체·상태 전부를 그리고 근거 없는 목업 전용 표면을 걷었다. 해소 105행(아래 「해소된 등재」) · 낡음 표지 22행(「재판정 필요」 — 2026-10-26 `rct_20261026-0001` 이 22행 전부 재기술: 유지 19 · 구현 수렴 대기로 종류 전환 3(`trend`·`sentiment` 의 `AC3.3` 꼬리 태그, `debug` `찾기` 버튼 여백). 낡음 표지 0) · 구현 수렴 대기 5행 신설. `JRN-ingestion-recovery` 다섯 단계는 라우트 없는 화면 `integrity` 로 분리
 > · `dash` `STP-toggle-raw` 착지 — 정규화 전/후 전환(AC3.8)·세는 방식 타일·「전체」 축 기준 표기 수렴 · 잔여 구현 수렴 대기 2행 신설(`pick-entries`·`source-go` · 원시 건수 증감·승계할 조건)(rct_20261104-0002)
+> · `fairness` AC3.12 소스 구성 요약 착지 분량 — 82e0c40(#297)의 제곱근 가중 설명 카피·수집원 선택 토글·적용 중 필터 안내 3표면 역방향 등재(rct_20261216-0001)
 > · `fairness` AC3.12 기사 행 분위기 · 기사 상세 인라인 착지 분량 — `e6dbe92`(#299)의 기분 배지 `art-sent` · 제목 토글 `art-open` · 기사 상세 인라인 패널 `art-detail` 3표면 + 신규 카피 18종 역방향 등재(rct_20261217-0001)
 >
 > 흡수된 화면(`compare` → `JRN-axis-contrast.html`)은 **여정 페이지 전체가 아니라 그 화면에 귀속된 단계만**이
@@ -971,6 +973,16 @@
 > 표본 경고 · 화면 2 이탈 배너 · 감성 분포 막대). ⑶ 목업 소스 수정은 자매
 > `tbm_econ-opinion-monitor-journey-mockup` 몫이다.
 
+> **`fairness` AC3.12 소스 구성 요약 3표면 역방향 등재의 실측 근거 (rct_20261216-0001).** 대상은 `82e0c40`(#297 `AC3.12 소스 구성 요약 → 기여 기사 소스 필터 (슬라이스 2)`)가 `Fairness.tsx` 에 세운 표면 세 가지다.
+>
+> **모집단.** 목업 쪽은 `docs/mockups/JRN-spike-verification.html` 의 `fairness` 귀속 3단계(`STP-check-normalized`·`STP-inspect-sources`·`STP-drilldown-articles`)가 공유하는 소스별 기여 표면 — 인라인 `<script>` 의 `renderSrc()` 가 `R(s,'src-list')` 에 그리는 `sv-src-row` 행이고, 구현 쪽은 `web/src/screens/Fairness.tsx` 의 `소스별 기여` 카드다. 화면 소유 파일 밖(`web/src/shell`·`web/src/tokens`)에서 온 문자열은 이 화면의 수렴으로 세지 않는다.
+>
+> **실측(2026-12-17 · 대상 레포 `main` `e6dbe92`).** ⑴ `Fairness.tsx:470` `.src-lede`(data-testid=`src-weight`)의 「기여 비중은 구간마다 그 소스의 기사 수의 제곱근으로 가중해 평균한 결과라 건수 비율과 다릅니다.」 · 「수집원을 누르면 아래 기여 뉴스가 그 수집원 기사만 남습니다.」 — 목업 0히트(「기여 비중은」·「제곱근」·「수집원을 누르면」 전부 0. 「제곱근」은 `JRN-subject-share.html`·`JRN-subject-trend.html` 에만 있다). ⑵ `Fairness.tsx:447` 소스별 기여 행의 수집원 id 는 `<button class="art-pick" aria-pressed="…" data-testid="src-pick-{id}">` 토글(`on` 클래스)이고 목업 `JRN-spike-verification.html:2210` 은 평범한 `<span class="mono">` 다 — 목업에 토글·`aria-pressed`·`art-pick` 표기 0. ⑶ `Fairness.tsx:570` `.note.art-active`(data-testid=`art-active-filter`) — 「적용 중 필터:」 · 「수집원 {id} · {n}건만 보입니다.」 · 「필터 해제」 버튼 — 목업 0히트(「적용 중 필터」·「필터 해제」 전 페이지 0).
+>
+> **처분 — 구현 유지(등재).** 세 표면은 모두 AC3.12 「소스 구성 요약 → 기여 기사 소스 좁히기」 요구의 착지분이다(`docs/econ-opinion-monitor-doc-tracker/2026-09.md` 의 AC3.12 착지 기록). 서빙도 그 값을 안다 — `go/internal/handlers/contributions.go` 가 `analysis` 조인과 함께 구간별 제곱근 가중 기여를 내려주므로 정의의 「서빙 API가 아직 그 값을 모른다」 예외가 성립하지 않는다. 그러므로 정의 「충돌 시 기본 방향」의 분기 「의도된 디자인 변경이면 … **허용목록에 사유를 남겨 구현에 맞춘다**」를 쓴다 — 구현을 목업에 깎지 않고 사유와 재검토 시점을 여기 등재한다. **목업 소스를 고치는 쪽은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관**이다(이 표의 「목업 소스 수정은 자매 … 몫」 규약) — 이 모델은 화면 대조 쪽을 닫는다.
+>
+> **게이트 영향 0.** 세 표면의 CSS 는 `tokens.css` 의 `.art-pick`·`.art-pick.on`·`.src-lede` 에만 있고 목업 인라인 `<style>` 에는 같은 이름의 선택자가 0이다 — 규칙 5 의 대조 집합은 **공통 선택자**만 본다(`scripts/check-mockup-render.py`)라 상한(값 충돌 0 · 목업 전용 선언 0 · 구현 전용 선언 0)이 그대로 유지된다. 이 PR 은 목업·구현 어느 쪽도 고치지 않는다.
+
 > **화면 3 을 세웠다 — 남은 `구현 수렴 대기` 네 행 집행 (rct_20261005-0003, `#235`).** 위 「범위 밖(후속)」 ⑴ 이다.
 > `Dashboard.tsx` 의 `range`·`unit` 을 진입 상수에서 state 로 올리고 `STP-adjust-window` 의 두 카드 — `기간 · 단위`
 > (col-5, 기간 select · 단위 radio · `기간 적용` · 힌트 · note)와 `단위별 순위`(col-7, 표 · 이탈 배너) — 를 세웠다.
@@ -1058,6 +1070,10 @@
 | 구현 수렴 대기 — `JRN-subject-share` `STP-toggle-raw` 의 원시 건수 모드 잔여(`dash`): 순위 행 증감 칸이 목업은 원시 건수 증감(`▲ 신규` 포함)으로 바뀌는데 구현은 정규화 `%p` 증감을 그대로 둔다 · 고른 대상 카드의 `승계할 조건` 행(`축 · 기간 · 단위 · 원시 건수/정규화`) 부재 | `dash` | 구현 수렴 대기 | 요건 9(#267)로 여정 페이지가 구현 기준 화면 명세가 되며 AC·여정 문서 근거로 세운 표면이다. 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. rct_20261104-0002 가 전환 라디오·정규화 방식 한 줄·`원시 건수` 플래그·건수 순 정렬·값 표기·세는 방식 타일을 착지시켰다. 남은 몫이 막힌 곳: 원시 건수 증감은 직전 구간의 `raw_count` 가 필요한데 `/api/dashboard` 의 `DashRow` 는 현재 구간 `raw_count` 만 준다 — 계약(`contracts/`)·집계 변경이 선행이다. `승계할 조건` 행은 승계 대상인 다른 화면의 수신 계약이 정해지는 슬라이스에서 함께 세운다. | 서빙이 직전 구간 `raw_count` 를 내려줄 때 / 승계 수신 화면 착지 시 |
 | 구현 수렴 대기 — `JRN-subject-trend` 가 목업에 세운 표면(`trend`): 정규화 전/후 라디오(`tr-norm`) · 헤더 표기 전환(`tr-flag` `▣ 정규화 비율` ↔ `▢ 원시 비율`) · 가장 갈리는 칸 안내(`tr-diff-note`) | `trend` | 구현 수렴 대기 | JRN-subject-trend(#290)이 `trend` 에 세운 표면이다(`STP-trend-raw`). 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. 남은 몫이 막힌 곳: 원시 비율은 칸 건수 ÷ 그 칸의 전체 건수인데 `/api/trend` 는 상위 대상 계열만 싣고 칸 전체 건수를 주지 않아 응답만으로 계산할 수 없다(계열별 `raw_count` 는 있다). 응답에 칸별 전체 건수가 더해지는 계약 변경이 선행한다. 같은 슬라이스에서 `raw_count` 로 그릴 수 있는 기사 건수 막대(`tr-bars`)와 빈 칸 ○ 표시·안내(`tr-gap-note`)는 구현에 착지했다. | 해당 화면 구현 슬라이스 |
 | 구현 수렴 대기 — `JRN-subject-trend` 가 목업에 세운 표면(`trend`): 고른 칸 카드(`tr-cell-box` — 칸 누름 · 건수 · 정규화/원시 비율 · `승계할 조건`) · `이 칸의 기사 보기 →`·`같은 기간 분위기 →`(`tr-cell-entries`) · 빈 칸 안내의 `추세를 처음부터 다시 보기` | `trend` | 구현 수렴 대기 | JRN-subject-trend(#290)이 `trend` 에 세운 표면이다(`STP-locate-change`). 구현이 따라올 몫 — 구현 착지 때 해소 이력으로 옮긴다. 남은 몫이 막힌 곳: 원시 비율이 위 행과 같은 이유로 없고, 두 진입 링크의 도착 화면(`JRN-subject-articles`·`JRN-subject-sentiment` 의 구현 화면)이 라우트로 없어 누르면 닿을 곳이 없는 링크가 된다. 도착 화면이 서고 원시 비율 계약이 착지하면 한 번에 들인다. | 해당 화면 구현 슬라이스 |
+| AC3.12 소스 구성 요약의 제곱근 가중 설명 카피 — 구현 `Fairness.tsx:470` `.src-lede`(data-testid=`src-weight`): 「기여 비중은 구간마다 그 소스의 기사 수의 제곱근으로 가중해 평균한 결과라 건수 비율과 다릅니다.」 + 「수집원을 누르면 아래 기여 뉴스가 그 수집원 기사만 남습니다.」 ↔ 목업 `JRN-spike-verification.html` `STP-inspect-sources` 소스별 기여 표 0히트 | `fairness` | 카피 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 AC3.12 소스 구성 요약 요구에 따라 세운 설명 카피다. 서빙이 구간별 제곱근 가중 기여를 내려주므로 「서빙 API가 아직 그 값을 모른다」 예외가 아니다 → 정의 「충돌 시 기본 방향」의 「허용목록에 사유를 남겨 구현에 맞춘다」 분기. **구현 유지.** | `JRN-spike-verification.html` 가 AC3.12 소스 구성 요약을 다시 그릴 때 — 목업 갱신은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관 |
+| AC3.12 소스 구성 요약의 수집원 선택 컨트롤 — 구현 `Fairness.tsx:447` 소스별 기여 행의 수집원 id 는 `<button class="art-pick" aria-pressed="…" data-testid="src-pick-{id}">` 토글(`on` 상태 표시) ↔ 목업 `JRN-spike-verification.html:2210` 소스별 기여 행은 수집원 id 를 평범한 `<span class="mono">` 로 그리고 토글이 0 | `fairness` | 구조 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 AC3.12 「기여 기사 소스 좁히기」 요구에 따라 세운 컨트롤이다. 목업의 좁히기는 기여 뉴스 카드의 `수집원으로 좁히기` 셀렉트 한 자리(`art-filters`)이고 구현은 행을 직접 누르는 자리를 더했다 — 같은 화면의 물음(「이 대상의 언급이 어디서 왔는가」)을 행 단위로 좁히는 것이고 허위 컨트롤이 아니다. **구현 유지.**(같은 표의 「구현 전용 — 수집원 좁히기 셀렉트」 행과 같은 축 — 두 좁히기 자리의 공존) | 같은 목업 갱신 시 |
+| AC3.12 소스 구성 요약의 적용 중 필터 안내 — 구현 `Fairness.tsx:570` `.note.art-active`(data-testid=`art-active-filter`): 「적용 중 필터:」 · 「수집원 {id} · {n}건만 보입니다.」 · 「필터 해제」 버튼 ↔ 목업 `JRN-spike-verification.html` `fairness` 귀속 3단계 0히트(「적용 중 필터」·「필터 해제」 전 페이지 0) | `fairness` | 구조 | **rct_20261216-0001 등재.** `82e0c40`(#297) 가 소스 필터 적용 상태를 화면에 알리는 안내 블록과 해제 CTA를 세운 것 — 적용 중 상태를 사용자가 되짚게 하는 정상 피드백이라 「허위 컨트롤 금지」에 걸리지 않는다. 목업이 그릴 때는 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관. **구현 유지.** | 같은 목업 갱신 시 |
+| AC3.11 소스 × 서술 대상 비율 표 — 구현 `Fairness.tsx` 의 `mx-` 표(행 = 수집원 · 열 = 서술 대상 · 셀 = 그 수집원 안에서 그 대상이 차지한 비율)와 축별 접기/펼치기 · 행·열 정렬 · 「수집 없음」 표시가 목업 `JRN-spike-verification.html` 의 `fairness` 화면에 없다 | `fairness` | 구조 | **rct_20261216-0001 등재.** AC3.11 이 2026-11-02 `#281` 로 신설된 AC 라 PRD·여정(`JRN-source-share`)이 요구한 표면이고 구현이 먼저landing했다 — 목업이 없으므로 「허위 컨트롤」이 아니라 **아직 그리지 않은 요구 표면**이다. 목업 소스 수정은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관이라 여기서는 사유와 재검토 시점만 남긴다. | 자매 모델이 `JRN-source-share` 목업을 그릴 때 |
 | AC3.12 기사 행 기분 배지 — 구현 `Fairness.tsx:649-659` 기사 행 머리의 `badge {b-pos|b-neg|b-mix|b-neu} art-sent`(data-testid=`art-sent-{record_id}`) ↔ 목업 `JRN-spike-verification.html` 의 `fairness` 귀속 3단계 기사 목록 렌더(`:2248-2257`)에는 기분 배지 0 — 목업의 기분 배지는 `trace` 귀속 2단계(`:1326`·`:1440`)에만 있다 | `fairness` | 구조 | **rct_20261217-0001 등재.** `e6dbe92`(#299) 가 AC3.12 착지분으로 세운 배지다. 서빙이 `analysis` 조인과 함께 기사별 `sentiment`·`analysis_status` 를 내려주므로 정의의 「서빙 API가 아직 그 값을 모른다」 예외가 성립하지 않는다 → 정의 「충돌 시 기본 방향」의 「허용목록에 사유를 남겨 구현에 맞춘다」 분기. **구현 유지.** | `JRN-spike-verification.html` 가 AC3.12 기사 행 분위기를 다시 그릴 때 — 목업 갱신은 자매 `tbm_econ-opinion-monitor-journey-mockup` 소관 |
 | AC3.12 기사 제목 토글 — 구현 `Fairness.tsx:637-647` 기사 제목이 `<button class="art-title art-open" aria-expanded>` 토글(onClick `setOpenArticle`) ↔ 목업 `JRN-spike-verification.html:2249` 는 평범한 `<span class="sv-art-title">` 이고 목업 파일에 `art-open`·`aria-expanded` 표기 0 | `fairness` | 구조 | **rct_20261217-0001 등재.** `e6dbe92`(#299) 가 AC3.12 착지분으로 세운 토글이다 — 기사를 눌러 그 자리에서 상세를 여는 동작이라 「허위 컨트롤 금지」에 걸리지 않는다. 서빙도 그 값을 안다(`/api/trace` 의 `silver` 로 상세가 내려온다) → 정의 「충돌 시 기본 방향」의 「허용목록에 사유를 남겨 구현에 맞춘다」 분기. **구현 유지.** | 같은 목업 갱신 시 |
 | AC3.12 기사 상세 인라인 패널 — 구현 `Fairness.tsx:682-736` `.note art-detail`(data-testid=`art-detail-{record_id}`) — 보존 원문 전체 · 원문 링크 · 분석 결과(서술 대상·카테고리·분위기) · 판단 근거를 기사 행 아래 인라인으로 보여 준다 ↔ 목업의 `fairness` 귀속 3단계 기사 목록 렌더에는 인라인 상세 면 0 | `fairness` | 구조 | **rct_20261217-0001 등재.** `e6dbe92`(#299) 가 AC3.12 착지분으로 세운 패널이다. 목업의 원문 열람은 `trace` 화면(`STP-open-origin`·`STP-judge`)의 몫이고 구현은 `fairness` 화면에서 그 자리를 인라인으로 연다 — 요건 충족과 목업 정합은 별개다. 서빙도 그 값을 안다 → 정의 「충돌 시 기본 방향」의 「허용목록에 사유를 남겨 구현에 맞춘다」 분기. **구현 유지.** | 같은 목업 갱신 시 |
