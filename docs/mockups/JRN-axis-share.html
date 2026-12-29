@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>축별 서술 대상 비율 비교 · 목업</title>
+<style>
+/* ============================================================
+   경제 여론 추세 모니터 — 공유 스타일 (디자인 시스템 토큰)
+   단일 소스: 모든 페이지(dashboard/trend/compare/sentiment/
+   fairness/trace/reprocess)가 이 파일을 링크한다.
+   docs/design-system/econ-opinion-monitor-design-system.md 와 1:1
+   ============================================================ */
+/* ============================================================
+   경제 여론 추세 모니터 — Design System Tokens
+   (docs/design-system/econ-opinion-monitor-design-system.md 와 1:1)
+   ============================================================ */
+:root{
+  /* surfaces (warm paper) */
+  --paper:#F4EFE6; --paper-2:#FAF6EE; --panel:#FFFFFF; --panel-2:#FBF9F4;
+  /* ink */
+  --ink:#221F1A; --ink-2:#5C564C; --ink-3:#8C8475; --ink-4:#B4AC9C;
+  /* lines */
+  --line:#E7E0D1; --line-2:#D9D0BD; --line-3:#CFC4AC;
+  /* brand / structure */
+  --primary:#173A5E; --primary-2:#0F2942; --primary-soft:#E2E8EE;
+  --accent:#B27518; --accent-2:#8F5C10; --accent-soft:#F2E5CB;
+  /* sentiment */
+  --pos:#2E7D5B; --pos-soft:#DCEBE2;
+  --neu:#7B7E85; --neu-soft:#E8E8EB;
+  --neg:#B23A2E; --neg-soft:#F2DEDA;
+  --mix:#C0871F; --mix-soft:#F4E7C9;
+  --na:#AEA697;  --na-soft:#EAE4D9;
+  /* axes (muted, distinct from sentiment) */
+  --ax-kr:#173A5E; --ax-kr-soft:#E2E8EE;
+  --ax-us:#5E7488; --ax-us-soft:#E5EAEF;
+  --ax-gl:#8A7752; --ax-gl-soft:#EFE8DA;
+  /* type */
+  --serif:'Spectral',Georgia,'Times New Roman',serif;
+  --sans:'IBM Plex Sans KR','IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  /* radius */
+  --r-xs:2px; --r-sm:4px; --r-md:6px; --r-lg:10px;
+  /* shadow */
+  --sh-1:0 1px 2px rgba(34,31,26,.05),0 1px 1px rgba(34,31,26,.04);
+  --sh-2:0 4px 14px rgba(34,31,26,.07),0 2px 4px rgba(34,31,26,.04);
+  --sh-pop:0 10px 34px rgba(15,41,66,.16),0 3px 10px rgba(34,31,26,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans); color:var(--ink); background:var(--paper);
+  font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:var(--accent-soft);color:var(--primary-2)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono);font-feature-settings:"tnum" 1}
+.serif{font-family:var(--serif)}
+
+/* —— Layout shell —————————————————————————————— */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.sidebar{
+  background:var(--primary);color:#EAF0F6;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.brand{padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.10)}
+.brand .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.22em;
+  text-transform:uppercase;color:#9DB2C7}
+.brand h1{font-family:var(--serif);font-weight:600;font-size:20px;line-height:1.15;
+  margin-top:7px;color:#fff;letter-spacing:.2px}
+.brand .en{font-family:var(--mono);font-size:10.5px;color:#8FA6BC;margin-top:6px;letter-spacing:.04em}
+.nav{flex:1;overflow-y:auto;padding:14px 12px 20px}
+.nav-group{margin-bottom:16px}
+.nav-group > .gl{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:#7E97AE;padding:6px 10px 7px;display:flex;
+  align-items:center;gap:7px}
+.nav-group > .gl .vtag{margin-left:auto;font-size:9px;color:#6E879F;letter-spacing:.05em}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:8px 10px;border-radius:var(--r-sm);color:#C7D5E3;font-size:13px;
+  line-height:1.25;transition:background .14s,color .14s;position:relative}
+.nav-item .ic{width:15px;height:15px;flex:none;opacity:.85}
+.nav-item .jn{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:#7E97AE;
+  letter-spacing:.04em}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.12);color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;
+  width:3px;background:var(--accent);border-radius:0 3px 3px 0}
+.nav-item.op{color:#A9BACB}
+.sidebar-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.10);
+  font-family:var(--mono);font-size:10px;color:#8AA0B6;line-height:1.6}
+.sidebar-foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:#5FB389;margin-right:6px;vertical-align:1px}
+
+/* —— Main column —————————————————————————————— */
+.main{display:flex;flex-direction:column;min-width:0;background:var(--paper)}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(244,239,230,.86);
+  backdrop-filter:saturate(140%) blur(8px);border-bottom:1px solid var(--line-2);
+  padding:13px 26px;display:flex;align-items:center;gap:16px}
+.crumb{display:flex;align-items:baseline;gap:9px;min-width:0}
+.crumb .step{font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+  color:var(--accent-2);text-transform:uppercase}
+.crumb h2{font-family:var(--serif);font-weight:600;font-size:18px;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .spacer{flex:1}
+.ctl{display:flex;align-items:center;gap:7px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line-2);
+  border-radius:var(--r-sm);overflow:hidden;box-shadow:var(--sh-1)}
+.seg button{padding:6px 11px;font-size:12px;color:var(--ink-2);font-weight:500;
+  border-right:1px solid var(--line);transition:.13s;white-space:nowrap}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--primary);color:#fff}
+.seg.axis button.on{background:var(--ink);color:#fff}
+.pill-ctl{display:inline-flex;align-items:center;gap:8px;background:var(--panel);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);padding:5px 11px;
+  font-size:12px;color:var(--ink-2);box-shadow:var(--sh-1);font-weight:500}
+.pill-ctl .ic{width:13px;height:13px;color:var(--ink-3)}
+.norm-toggle{display:inline-flex;align-items:center;gap:9px;background:var(--accent-soft);
+  border:1px solid #E4CF9F;border-radius:var(--r-sm);padding:5px 11px 5px 12px;
+  font-size:11.5px;color:var(--accent-2);font-weight:600}
+.norm-toggle .sw{width:30px;height:16px;border-radius:9px;background:var(--accent);
+  position:relative;flex:none;transition:.15s}
+.norm-toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;
+  border-radius:50%;background:#fff;transition:.16s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.norm-toggle.raw{background:var(--panel);border-color:var(--line-2);color:var(--ink-3)}
+.norm-toggle.raw .sw{background:var(--ink-4)}
+.norm-toggle.raw .sw::after{left:16px}
+
+/* —— Canvas / sections —————————————————————————— */
+.canvas{padding:24px 26px 60px;flex:1;overflow:visible}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.lede{font-family:var(--serif);font-size:15.5px;font-style:italic;color:var(--ink-2);
+  max-width:78ch;line-height:1.6;margin-bottom:20px}
+.lede b{font-style:normal;font-weight:600;color:var(--ink)}
+
+.grid{display:grid;gap:16px}
+.g-12{grid-template-columns:repeat(12,1fr)}
+.col-3{grid-column:span 3}.col-4{grid-column:span 4}.col-5{grid-column:span 5}
+.col-6{grid-column:span 6}.col-7{grid-column:span 7}.col-8{grid-column:span 8}
+.col-9{grid-column:span 9}.col-12{grid-column:span 12}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:var(--sh-1)}
+.card.flat{box-shadow:none}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;
+  border-bottom:1px solid var(--line)}
+.card-h h3{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--ink)}
+.card-h .sub{font-size:11.5px;color:var(--ink-3)}
+.card-h .r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.card-b{padding:16px}
+.seclabel{font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-3)}
+
+/* metric tiles */
+.metric{padding:15px 16px}
+.metric .ml{font-family:var(--mono);font-size:10px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink-3)}
+.metric .mv{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--ink);
+  line-height:1.05;margin-top:8px;letter-spacing:-.5px}
+.metric .mv small{font-size:14px;color:var(--ink-3);font-weight:500;font-family:var(--sans)}
+.metric .md{margin-top:7px;font-size:11.5px;color:var(--ink-2);display:flex;
+  align-items:center;gap:5px}
+.delta{font-family:var(--mono);font-size:11px;font-weight:600;padding:1px 5px;
+  border-radius:var(--r-xs)}
+.delta.up{color:var(--pos);background:var(--pos-soft)}
+.delta.dn{color:var(--neg);background:var(--neg-soft)}
+.delta.fl{color:var(--neu);background:var(--neu-soft)}
+
+/* badges / chips */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  padding:2px 8px;border-radius:var(--r-xs);font-family:var(--sans)}
+.badge .d{width:7px;height:7px;border-radius:2px;flex:none}
+.b-pos{color:#1F5B41;background:var(--pos-soft)}.b-pos .d{background:var(--pos)}
+.b-neu{color:#54575D;background:var(--neu-soft)}.b-neu .d{background:var(--neu)}
+.b-neg{color:#86281F;background:var(--neg-soft)}.b-neg .d{background:var(--neg)}
+.b-mix{color:#8A5F12;background:var(--mix-soft)}.b-mix .d{background:var(--mix)}
+.b-na{color:#6F685B;background:var(--na-soft);border:1px dashed var(--line-3)}.b-na .d{background:var(--na)}
+.axpill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;
+  font-weight:600;padding:2px 9px;border-radius:20px;letter-spacing:.03em}
+.ax-kr{color:#11456e;background:var(--ax-kr-soft)}
+.ax-us{color:#3f5366;background:var(--ax-us-soft)}
+.ax-gl{color:#6a5a39;background:var(--ax-gl-soft)}
+.axpill .fl{width:8px;height:8px;border-radius:50%}
+.ax-kr .fl{background:var(--ax-kr)}.ax-us .fl{background:var(--ax-us)}.ax-gl .fl{background:var(--ax-gl)}
+.tag{font-family:var(--mono);font-size:10px;color:var(--ink-3);border:1px solid var(--line-2);
+  padding:1px 6px;border-radius:var(--r-xs)}
+.norm-flag{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  color:var(--accent-2);background:var(--accent-soft);padding:2px 7px;border-radius:var(--r-xs);
+  font-weight:600;letter-spacing:.03em}
+.raw-flag{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  color:var(--ink-3);background:var(--panel-2);border:1px solid var(--line-2);
+  padding:1px 7px;border-radius:var(--r-xs)}
+
+/* rank list */
+.ranklist{display:flex;flex-direction:column}
+.rankrow{display:grid;grid-template-columns:26px 1fr 116px 92px 56px;align-items:center;
+  gap:12px;padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer;
+  transition:background .12s;border-radius:var(--r-sm)}
+.rankrow:hover{background:var(--panel-2)}
+.rankrow:last-child{border-bottom:none}
+.rankrow .rk{font-family:var(--mono);font-size:13px;color:var(--ink-3);text-align:right;font-weight:500}
+.rankrow .nm{font-weight:600;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.rankrow .nm .meta{font-family:var(--mono);font-size:10px;color:var(--ink-4);font-weight:400}
+.rankrow .share{display:flex;align-items:center;gap:8px}
+.rankrow .share .bar{flex:1;height:6px;background:var(--neu-soft);border-radius:3px;overflow:hidden}
+.rankrow .share .bar i{display:block;height:100%;background:var(--primary);border-radius:3px}
+.rankrow .share .pct{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);width:42px;
+  text-align:right;font-weight:600}
+.spark{width:88px;height:26px}
+.rankrow .dlt{font-family:var(--mono);font-size:11px;font-weight:600;text-align:right}
+.rankrow .dlt.up{color:var(--pos)}.rankrow .dlt.dn{color:var(--neg)}.rankrow .dlt.fl{color:var(--neu)}
+
+/* sentiment composition bar */
+.sentbar{display:flex;height:13px;border-radius:var(--r-xs);overflow:hidden;border:1px solid var(--line)}
+.sentbar i{display:block;height:100%}
+.sentbar .s-pos{background:var(--pos)}.sentbar .s-neu{background:var(--neu)}
+.sentbar .s-neg{background:var(--neg)}.sentbar .s-mix{background:var(--mix)}
+.sentbar .s-na{background:repeating-linear-gradient(45deg,var(--na),var(--na) 3px,#bdb6a8 3px,#bdb6a8 6px)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:11px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-2)}
+.legend .d{width:9px;height:9px;border-radius:2px}
+
+/* tables */
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line-2);font-weight:600}
+table.tbl th.num,table.tbl td.num{text-align:right;font-family:var(--mono)}
+table.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.tbl tr:last-child td{border-bottom:none}
+table.tbl tr.click{cursor:pointer}
+table.tbl tr.click:hover td{background:var(--panel-2)}
+
+/* charts axis labels */
+.axlab{font-family:var(--mono);font-size:9.5px;fill:var(--ink-3)}
+.gridline{stroke:var(--line);stroke-width:1}
+.gridline.zero{stroke:var(--line-3)}
+
+/* note / footnote */
+.note{display:flex;gap:9px;padding:11px 13px;background:var(--panel-2);
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-sm);
+  font-size:12px;color:var(--ink-2);line-height:1.55}
+.note .ic{width:15px;height:15px;color:var(--accent-2);flex:none;margin-top:1px}
+.note b{color:var(--ink);font-weight:600}
+.note.info{border-left-color:var(--primary)}.note.info .ic{color:var(--primary)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:var(--r-sm);
+  font-size:12.5px;font-weight:600;border:1px solid var(--line-2);background:var(--panel);
+  color:var(--ink);box-shadow:var(--sh-1);transition:.13s}
+.btn:hover{border-color:var(--line-3);background:var(--panel-2)}
+.btn .ic{width:14px;height:14px}
+.btn.pri{background:var(--primary);color:#fff;border-color:var(--primary-2)}
+.btn.pri:hover{background:var(--primary-2)}
+.btn.acc{background:var(--accent);color:#fff;border-color:var(--accent-2)}
+.btn.acc:hover{background:var(--accent-2)}
+.btn.sm{padding:5px 10px;font-size:11.5px}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--panel-2);color:var(--ink)}
+
+/* mockup footer mapping strip */
+.mapstrip{margin-top:26px;border-top:1px dashed var(--line-3);padding-top:14px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:11px;color:var(--ink-3)}
+.mapstrip .lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase}
+.mapstrip .chip{font-family:var(--mono);font-size:10.5px;background:var(--panel);
+  border:1px solid var(--line-2);border-radius:var(--r-xs);padding:2px 8px;color:var(--ink-2)}
+.mapstrip .chip b{color:var(--primary);font-weight:600}
+.mapstrip .chip.v{color:var(--accent-2)}.mapstrip .chip.v b{color:var(--accent-2)}
+
+/* misc */
+.row{display:flex;align-items:center;gap:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.muted{color:var(--ink-3)}
+.hr{height:1px;background:var(--line);margin:14px 0}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;
+  border-bottom:1px solid var(--line);font-size:12.5px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--ink-3);font-family:var(--mono);font-size:11px}
+.kv .v{color:var(--ink);font-weight:500;text-align:right}
+.scrolly{max-height:320px;overflow:auto}
+
+@media (max-width:1180px){
+  .app{grid-template-columns:64px 1fr}
+  .brand h1,.brand .en,.brand .kicker,.nav .gl span:not(.vtag),.nav-item span,
+  .nav-item .jn,.sidebar-foot{display:none}
+  .nav-item{justify-content:center;padding:10px 0}
+  .col-3,.col-4,.col-5{grid-column:span 6}
+  .col-6,.col-7,.col-8,.col-9{grid-column:span 12}
+}
+
+/* —— Phone (≤720px) ——————————————————————————————
+   1180px 규칙은 사이드바를 64px 아이콘 레일로 접을 뿐이라, 폰 폭에서는
+   본문이 ~300px 로 줄어 12컬럼 그리드·랭킹 행의 고정 트랙이 이름 칸을 한 글자 폭으로 짓눌렀다.
+   폰에서는 사이드바를 상단 가로 아이콘 줄로 바꾸고, 카드는 한 줄에 하나(지표 타일만 2열),
+   랭킹 행은 2줄(순위·이름·변화 / 점유율 막대·스파크라인)로 재배치한다. */
+@media (max-width:720px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;flex-direction:row;align-items:center}
+  .brand{display:none}
+  .nav{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:6px 10px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav-group{display:flex;align-items:center;gap:2px;margin:0}
+  .nav-group + .nav-group{padding-left:6px;margin-left:4px;border-left:1px solid rgba(255,255,255,.14)}
+  .nav-group > .gl{display:none}
+  .nav-item{width:42px;height:40px;flex:none;padding:0}
+  .nav-item.active::before{left:9px;right:9px;top:auto;bottom:-6px;width:auto;height:3px;
+    border-radius:3px 3px 0 0}
+
+  .topbar{padding:10px 16px;flex-wrap:wrap;row-gap:8px}
+  .topbar .spacer{display:none}
+  .ctl{flex-wrap:wrap}
+  .canvas{padding:16px 14px 48px}
+  .grid{gap:12px}
+  .col-4,.col-5{grid-column:span 12}
+  .card-h{flex-wrap:wrap}
+  .card-h .r{margin-left:0}
+  .metric .mv{font-size:26px}
+
+  .rankrow:not([style]){grid-template-columns:20px minmax(0,1fr) 88px;
+    grid-template-areas:"rk nm dlt" ". share spark";row-gap:7px;column-gap:10px}
+  .rankrow:not([style]) .rk{grid-area:rk}
+  .rankrow:not([style]) .nm{grid-area:nm}
+  .rankrow:not([style]) .share{grid-area:share}
+  .rankrow:not([style]) .spark{grid-area:spark}
+  .rankrow:not([style]) .dlt{grid-area:dlt}
+  .rankrow:not([style]) > .rk ~ .rk{grid-area:spark;font-size:11px}
+  .rankrow .nm{flex-wrap:wrap;gap:2px 6px;min-width:0}
+
+  .card,.card-b{min-width:0}
+  .card-b:has(> table.tbl),.card-b:has(> div > table.tbl),.scrolly{overflow-x:auto}
+  table.tbl th,table.tbl td{padding:8px 8px}
+  .formrow > *{flex:1 1 100%}
+}
+</style>
+<style>
+/* ---- 여정 페이지 전용(JRN-subject-sentiment) ---- */
+.jrail{display:flex;align-items:stretch;gap:0;margin:0 0 18px;padding:0;list-style:none;
+  border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
+.jr-item{flex:1;display:flex;border-right:1px solid var(--line)}
+.jr-item:last-child{border-right:0}
+.jr-btn{flex:1;display:flex;flex-direction:column;gap:3px;align-items:flex-start;
+  padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;color:var(--ink-2);font:inherit}
+.jr-btn:hover{background:rgba(0,0,0,.03)}
+.jr-n{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.jr-t{font-size:12.5px;font-weight:600}
+.jr-id{font-size:9.5px;color:var(--ink-3)}
+.jr-item.on{background:rgba(0,0,0,.04)}
+.jr-item.on .jr-btn{color:var(--ink)}
+.jr-item.on .jr-n{color:var(--brand)}
+.jr-item.done .jr-n::after{content:" ✓"}
+.jstep-h{margin:0 0 14px}
+.jstep-n{font-size:10px;color:var(--ink-3);display:block;margin-bottom:4px}
+.jstep-h h3{margin:0 0 4px;font-size:17px}
+.jstep-a{margin:0 0 3px;font-size:13px;color:var(--ink-2)}
+.jstep-tp{margin:0;font-size:10.5px;color:var(--ink-3)}
+.jstep-f{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.cta{padding:9px 15px;border-radius:var(--r-sm);border:1px solid var(--brand);
+  background:var(--brand);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cta:hover{filter:brightness(1.06)}
+.cta .ar{margin-left:2px}
+.jstep-nav{padding:9px 13px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--surface);color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
+.jstep-nav[disabled]{opacity:.4;cursor:default}
+.jr-done{margin:0;font-size:12.5px;color:var(--ink-2)}
+.verdict{margin:0 0 6px;font-size:15px;font-weight:600}
+.vsub{margin:0;font-size:12.5px;color:var(--ink-2)}
+.branches{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.branches h4{margin:0 0 4px;font-size:13px}
+.branches .bhint{margin:0 0 10px;font-size:11.5px;color:var(--ink-3)}
+.br-row{display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.br-row:last-child{border-bottom:0}
+.br-when{font-weight:600}
+.br-how{color:var(--ink-2)}
+.br-go{white-space:nowrap;font-size:11.5px}
+@media (max-width:900px){.jrail{flex-wrap:wrap}.jr-item{flex:1 1 50%}
+  .br-row{grid-template-columns:1fr}}
+
+/* ============================================================
+   여정 프로토타입 레이어 — 규칙 5 (b)~(e)
+   제품 화면이 지배면이고, 문서 메타는 접힌 보조 레이어로 내린다.
+   ============================================================ */
+[hidden]{display:none !important}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld .fl{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.fld input[type=search],.fld input[type=number],.fld select,.fld textarea{
+  font:inherit;font-size:13px;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line-2);border-radius:7px;padding:7px 10px;min-width:0}
+.fld textarea{min-height:74px;resize:vertical;line-height:1.5}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+.radios{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.radios label,.chk{display:inline-flex;gap:7px;align-items:center;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.formrow{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.trow{display:block;width:100%;text-align:left;background:none;border:0;
+  border-bottom:1px solid var(--line);padding:11px 4px;cursor:pointer;font:inherit;border-radius:6px}
+.trow:hover{background:var(--panel-2)}
+.trow[aria-pressed=true]{background:var(--primary-soft)}
+.trow:last-child{border-bottom:0}
+.banner{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:9px;
+  font-size:12.5px;line-height:1.55;margin-top:14px}
+.banner.warn{background:var(--accent-soft);border:1px solid var(--line-3);color:var(--ink)}
+.banner.err{background:#F6E3DE;border:1px solid #DBB6AC;color:#6B2E1C}
+.banner.good{background:var(--primary-soft);border:1px solid var(--line-3);color:var(--primary-2)}
+.banner b{font-weight:700}
+.banner .actions{margin-top:8px;display:flex;gap:8px}
+.emptybox{padding:34px 18px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.7}
+.loadbox{padding:34px 18px;text-align:center;color:var(--ink-3);font-size:12.5px}
+.loadbox .bar{height:4px;border-radius:3px;background:var(--line);overflow:hidden;margin:14px auto 0;max-width:220px}
+.loadbox .bar i{display:block;height:100%;width:45%;background:var(--primary);border-radius:3px}
+.thin{opacity:.35}
+.nabar{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;
+  border-top:1px solid var(--line);padding:12px 2px 2px;cursor:pointer;font:inherit;text-align:left}
+.nabar:hover{background:var(--panel-2)}
+.nabar .grow{flex:1}
+.stepact{margin-top:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.stepact .hint{font-size:12px;color:var(--ink-3)}
+/* .cta 는 정의되지 않은 --brand 토큰을 쓰고 있었다(배경 무효 + color:#fff → 사실상 안 보임).
+   이 디자인 시스템의 실제 토큰은 --primary 다. */
+.cta{background:var(--primary);border-color:var(--primary);color:#fff}
+.cta:hover{background:var(--primary-2);border-color:var(--primary-2);filter:none}
+.cta[disabled]{opacity:.4;cursor:not-allowed}
+.cta[disabled]:hover{background:var(--primary);border-color:var(--primary)}
+details.meta{margin-top:34px;border-top:1px solid var(--line-2);padding-top:12px}
+details.meta > summary{cursor:pointer;font-size:11.5px;letter-spacing:.04em;color:var(--ink-3);
+  font-weight:600;text-transform:uppercase;list-style:none}
+details.meta > summary::-webkit-details-marker{display:none}
+details.meta > summary::before{content:"▸ ";color:var(--ink-4)}
+details.meta[open] > summary::before{content:"▾ "}
+details.meta .metabody{margin-top:14px;font-size:12.5px;color:var(--ink-2);line-height:1.65}
+details.meta table.tbl{margin-top:10px}
+</style>
+<style>
+/* ---- 구현 화면 sentiment 의 규칙 (web/src/tokens/tokens.css 그대로) ---- */
+.dash-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.placeholder-note {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+/* ---- PAT-donut / PAT-stacked-sentiment (sentiment screen) ---- */
+.sent-donut-row {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.sent-donut {
+  flex: none;
+}
+
+.sent-donut-v {
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.sent-donut-l {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  fill: var(--ink-3);
+}
+
+.sent-donut-kv {
+  flex: 1;
+}
+
+.sent-donut-kv .k {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+}
+
+.sent-donut-kv .v {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+
+.sent-donut-kv .d {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.sent-na {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.sent-na .d {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.sent-warn {
+  margin-top: 12px;
+}
+
+.sent-split-bar {
+  margin-bottom: 14px;
+}
+
+.sent-split-kv .k {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sent-split-kv .d {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.sent-split-chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.sent-split-note {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.sent-exit-lede {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-3);
+  margin-bottom: 14px;
+}
+
+.sent-axisrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sent-axisrow:last-of-type {
+  border-bottom: none;
+}
+
+.sent-axisname {
+  flex: 0 0 54px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.sent-axisbar {
+  flex: 1;
+}
+
+.sent-axistotal {
+  flex: 0 0 52px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.sent-absent-inline {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sent-legend {
+  padding-left: 6px;
+  margin-top: 12px;
+}
+
+.sent-net {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.sent-chart {
+  display: block;
+}
+
+.sent-empty {
+  margin-top: 14px;
+}
+
+.sent-absent {
+  margin-top: 4px;
+}
+
+/* ---- 구현에 아직 없는 표면(여정 문서·AC 근거) ---- */
+.sent-def{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line-2);font-size:11.5px;line-height:1.65;color:var(--ink-2)}
+.sent-def .seclabel{display:block;margin-bottom:4px}
+.sent-def b{color:var(--ink);font-weight:600}
+.sent-cause{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.sent-exit-links{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.sent-bk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px;font-size:12px;color:var(--ink-2)}
+.sent-bk b{color:var(--ink)}
+.sent-chart g[data-bucket]{cursor:pointer}
+.sent-vol{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sent-vol svg{display:block;margin-top:6px}
+.jstep{scroll-margin-top:64px}
+</style>
+<style id="jm-engine-css">
+.jstep{scroll-margin-top:64px}
+.jm-offnote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;
+  background:var(--ink,#1d1d1f);color:#fff;font-size:12px;line-height:1.4;padding:8px 12px;border-radius:6px;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:min(92vw,520px)}
+[data-end]::after{content:"여정 끝 · " attr(data-end);display:inline-block;margin-left:8px;padding:2px 7px;
+  border-radius:999px;border:1px dashed var(--line-3,#bbb);font-size:10.5px;color:var(--ink-3,#777);
+  font-family:var(--mono,monospace);vertical-align:middle}
+.jm-inv{margin:6px 0 14px;font-size:12px}
+.jm-inv .jm-pos{font-weight:600;margin:0 0 6px}
+.jm-inv ul{margin:0;padding-left:18px}
+.jm-inv li{margin:2px 0}
+.jm-inv a{color:inherit}
+.jm-inv .jm-cur{font-weight:700}
+</style>
+</head>
+<body data-journey="JRN-axis-share">
+<div class="app">
+<aside class="sidebar">
+    <div class="brand">
+      <div class="kicker">Economic Opinion</div>
+      <h1>경제 여론<br/>추세 모니터</h1>
+      <div class="en">TREND MONITOR &middot; v0 mockup</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="gl"><span>관찰 &middot; Observer</span><span class="vtag">P1</span></div>
+        <a class="nav-item" data-id="dash" href="JRN-daily-scan.html#STP-open-brief">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h4v8H3zM10 9h4v12h-4zM17 5h4v16h-4z"/></svg>
+          <span>추세 대시보드</span>
+        </a>
+        <a class="nav-item" data-id="trend" href="JRN-daily-scan.html#STP-drill-trend">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+          <span>대상 추세 상세</span>
+        </a>
+        <a class="nav-item" data-id="compare" href="JRN-axis-contrast.html">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16M12 4v16M20 4v16"/></svg>
+          <span>3축 비교</span>
+        </a>
+        <a class="nav-item" data-id="sentiment" href="JRN-sentiment-shift.html">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
+          <span>분위기 분포</span>
+        </a>
+        <a class="nav-item" data-id="fairness" href="JRN-spike-verification.html#STP-check-normalized">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 7l7-4 7 4M5 7l-2 6a4 4 0 008 0L9 7M19 7l-2 6a4 4 0 008 0l-2-6"/></svg>
+          <span>공정성·원천 추적</span>
+        </a>
+        <a class="nav-item" data-id="trace" href="JRN-spike-verification.html#STP-open-origin">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v5h5M8 13h8M8 17h5"/><path d="M19 8v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2h7z"/></svg>
+          <span>원문 추적 상세</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="gl"><span>운영 &middot; Operator</span><span class="vtag">P2</span></div>
+        <a class="nav-item op" data-id="reprocess" href="JRN-logic-backfill.html#STP-scope-range">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0115-6.7L21 8M21 3v5h-5M21 12a9 9 0 01-15 6.7L3 16M3 21v-5h5"/></svg>
+          <span>재처리 콘솔</span>
+        </a>
+        <a class="nav-item op" data-id="debug" href="JRN-judgment-debug.html#STP-pin-record">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg>
+          <span>판단 디버깅</span>
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot"></span>수집 정상 &middot; 12개 소스<br/>
+      마지막 수집 14:00 KST
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">
+        <h2>축별 서술 대상 비율 비교</h2>
+      </div>
+      <div class="spacer"></div>
+      <div class="ctl">
+        <span class="pill-ctl">기간 14일 · 일 단위 · 정규화 · 3축 동일 기준</span>
+      </div>
+    </header>
+
+    <div class="canvas">
+      <!-- ============ 1 · 3축 나란히 열기 — 화면 axis-compare ============ -->
+      <section class="jstep" id="STP-open-axis-compare" data-step="STP-open-axis-compare" data-title="3축 나란히 열기" hidden>
+        <h3 class="seclabel">3축 나란히 열기</h3>
+        <p class="lede">한국·미국·전세계 세 축의 상위 대상 비율을 같은 기간·같은 단위·같은 정규화 기준으로 나란히 놓는다.</p>
+      <div class="screen" data-screen="axis-compare" data-title="축별 서술 대상 비율 비교">
+        <div class="formrow" data-role="ax-ctl">
+          <label class="fld">기간
+            <select id="ax-period" data-role="ax-period">
+              <option value="14">최근 14일</option>
+              <option value="90">최근 90일</option>
+            </select>
+          </label>
+          <span class="fld">집계 단위
+            <label><input type="radio" name="ax-unit" id="ax-unit-day" data-role="ax-unit" value="day" checked/> 일</label>
+            <label><input type="radio" name="ax-unit" id="ax-unit-week" value="week"/> 주</label>
+          </span>
+          <label class="fld"><input type="checkbox" id="ax-norm" data-role="ax-norm" checked/> 정규화 비율</label>
+          <label class="fld">대상 보기
+            <select id="ax-filter" data-role="ax-filter">
+              <option value="all">전체</option>
+              <option value="common">공통만</option>
+              <option value="unique">고유만</option>
+            </select>
+          </label>
+        </div>
+        <p class="note" data-role="ax-basis"></p>
+        <div class="wrap" data-role="ax-table"></div>
+        <div class="formrow" data-role="ax-badges"></div>
+        <div class="wrap" data-role="ax-sent"></div>
+        <p class="note" data-role="ax-inherit"></p>
+        <div class="formrow" data-role="ax-entries">
+        </div>
+        <p class="note" data-role="ax-hint"></p>
+          <div class="formrow"><button type="button" class="btn ghost" id="ax-offpath" data-offpath="대시보드(다른 화면)">다른 대시보드 보기 &rarr;</button></div>
+          <div class="formrow"><button type="button" class="cta" data-advance="STP-mark-common-unique">공통/고유 가르기 <span class="ar">&rarr;</span></button></div>
+      </div>
+        <div class="screen" data-screen="axis-compare" data-state="axis-loading" data-label="첫 진입 로딩" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">불러오는 중</div><div class="card-b">세 축 집계 결과를 불러오는 중이다. 이전 화면의 결과는 화면에 남기지 않는다.</div></div>
+        </div>
+        <div class="screen" data-screen="axis-compare" data-state="axis-error" data-label="집계 응답 실패" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">집계 응답을 받지 못했다</div><div class="card-b">세 축 비교 결과를 가져오지 못했다. 다른 화면의 결과와 섞지 않는다. 다시 시도할 수 있다.</div></div>
+        </div>
+        <div class="screen" data-screen="axis-compare" data-state="axis-empty" data-label="한 축의 수집 데이터 없음" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">일부 축의 수집 데이터가 없다</div><div class="card-b">선택한 기간에 데이터가 없는 축은 0 으로 칠하지 않고 「데이터 없음」 으로 표시하고 비교 대상에서 제외한다. 다른 축의 값은 그대로 읽을 수 있다.</div></div>
+        </div>
+      </section>
+      <!-- ============ 2 · 공통/고유 대상 가르기 — 화면 axis-compare ============ -->
+      <section class="jstep" id="STP-mark-common-unique" data-step="STP-mark-common-unique" data-title="공통/고유 대상 가르기" hidden>
+        <h3 class="seclabel">공통/고유 대상 가르기</h3>
+        <p class="lede">세 축 상위 대상 중 세 축 모두에 있는 것과 한 축에만 있는 것을 가르고, 축 간 격차가 큰 대상을 본다.</p>
+      <div class="screen" data-screen="axis-compare" data-title="축별 서술 대상 비율 비교">
+        <div class="formrow" data-role="ax-ctl">
+          <label class="fld">기간
+            <select id="ax-period" data-role="ax-period">
+              <option value="14">최근 14일</option>
+              <option value="90">최근 90일</option>
+            </select>
+          </label>
+          <span class="fld">집계 단위
+            <label><input type="radio" name="ax-unit" id="ax-unit-day" data-role="ax-unit" value="day" checked/> 일</label>
+            <label><input type="radio" name="ax-unit" id="ax-unit-week" value="week"/> 주</label>
+          </span>
+          <label class="fld"><input type="checkbox" id="ax-norm" data-role="ax-norm" checked/> 정규화 비율</label>
+          <label class="fld">대상 보기
+            <select id="ax-filter" data-role="ax-filter">
+              <option value="all">전체</option>
+              <option value="common">공통만</option>
+              <option value="unique">고유만</option>
+            </select>
+          </label>
+        </div>
+        <p class="note" data-role="ax-basis"></p>
+        <div class="wrap" data-role="ax-table"></div>
+        <div class="formrow" data-role="ax-badges"></div>
+        <div class="wrap" data-role="ax-sent"></div>
+        <p class="note" data-role="ax-inherit"></p>
+        <div class="formrow" data-role="ax-entries">
+        </div>
+        <p class="note" data-role="ax-hint"></p>
+          <div class="formrow"><button type="button" class="btn sm" id="ax-unique-only">고유 대상만 위로</button></div>
+          <div class="formrow"><button type="button" class="cta" data-advance="STP-compare-axis-sentiment">축별 분위기 대조하기 <span class="ar">&rarr;</span></button></div>
+      </div>
+        <div class="screen" data-screen="axis-compare" data-state="common-empty" data-label="공통 대상 없음" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">세 축에 함께 있는 대상이 없다</div><div class="card-b">이 기간·기준에서는 세 축 모두에 등장한 대상이 0개다. 공통 배지를 켜도 목록이 비어 보인다. 「전체」 로 되돌아가 개별 축의 대상을 본다.</div></div>
+        </div>
+      </section>
+      <!-- ============ 3 · 축별 분위기 대조 — 화면 axis-compare ============ -->
+      <section class="jstep" id="STP-compare-axis-sentiment" data-step="STP-compare-axis-sentiment" data-title="축별 분위기 대조" hidden>
+        <h3 class="seclabel">축별 분위기 대조</h3>
+        <p class="lede">각 축 전체 기사의 분위기 분포를 나란히 보고 논조 차이를 확인한다. 축별 미분석 비중이 다르면 분포 비교가 왜곡된다.</p>
+      <div class="screen" data-screen="axis-compare" data-title="축별 서술 대상 비율 비교">
+        <div class="formrow" data-role="ax-ctl">
+          <label class="fld">기간
+            <select id="ax-period" data-role="ax-period">
+              <option value="14">최근 14일</option>
+              <option value="90">최근 90일</option>
+            </select>
+          </label>
+          <span class="fld">집계 단위
+            <label><input type="radio" name="ax-unit" id="ax-unit-day" data-role="ax-unit" value="day" checked/> 일</label>
+            <label><input type="radio" name="ax-unit" id="ax-unit-week" value="week"/> 주</label>
+          </span>
+          <label class="fld"><input type="checkbox" id="ax-norm" data-role="ax-norm" checked/> 정규화 비율</label>
+          <label class="fld">대상 보기
+            <select id="ax-filter" data-role="ax-filter">
+              <option value="all">전체</option>
+              <option value="common">공통만</option>
+              <option value="unique">고유만</option>
+            </select>
+          </label>
+        </div>
+        <p class="note" data-role="ax-basis"></p>
+        <div class="wrap" data-role="ax-table"></div>
+        <div class="formrow" data-role="ax-badges"></div>
+        <div class="wrap" data-role="ax-sent"></div>
+        <p class="note" data-role="ax-inherit"></p>
+        <div class="formrow" data-role="ax-entries">
+        </div>
+        <p class="note" data-role="ax-hint"></p>
+          <div class="formrow"><button type="button" class="btn sm" id="ax-sent-thin">미분석 비중 보기</button></div>
+          <div class="formrow"><button type="button" class="cta" data-advance="STP-pick-axis-subject">대상 고르기 <span class="ar">&rarr;</span></button></div>
+      </div>
+        <div class="screen" data-screen="axis-compare" data-state="sent-thin" data-label="축별 미분석 비중이 다름" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">축마다 미분석 비중이 다르다</div><div class="card-b">미분석이 적은 축의 분포가 진해 보인다. 축별 미분석 비중을 분포 옆에 함께 읽고 비교해라.</div></div>
+        </div>
+      </section>
+      <!-- ============ 4 · 대상 골라 상세로 — 화면 axis-compare ============ -->
+      <section class="jstep" id="STP-pick-axis-subject" data-step="STP-pick-axis-subject" data-title="대상 골라 상세로" hidden>
+        <h3 class="seclabel">대상 골라 상세로</h3>
+        <p class="lede">한 축에만 두드러지거나 격차가 큰 대상을 골라, 그 축 조건을 유지한 채 분위기·원문·추세로 들어간다.</p>
+      <div class="screen" data-screen="axis-compare" data-title="축별 서술 대상 비율 비교">
+        <div class="formrow" data-role="ax-ctl">
+          <label class="fld">기간
+            <select id="ax-period" data-role="ax-period">
+              <option value="14">최근 14일</option>
+              <option value="90">최근 90일</option>
+            </select>
+          </label>
+          <span class="fld">집계 단위
+            <label><input type="radio" name="ax-unit" id="ax-unit-day" data-role="ax-unit" value="day" checked/> 일</label>
+            <label><input type="radio" name="ax-unit" id="ax-unit-week" value="week"/> 주</label>
+          </span>
+          <label class="fld"><input type="checkbox" id="ax-norm" data-role="ax-norm" checked/> 정규화 비율</label>
+          <label class="fld">대상 보기
+            <select id="ax-filter" data-role="ax-filter">
+              <option value="all">전체</option>
+              <option value="common">공통만</option>
+              <option value="unique">고유만</option>
+            </select>
+          </label>
+        </div>
+        <p class="note" data-role="ax-basis"></p>
+        <div class="wrap" data-role="ax-table"></div>
+        <div class="formrow" data-role="ax-badges"></div>
+        <div class="wrap" data-role="ax-sent"></div>
+        <p class="note" data-role="ax-inherit"></p>
+        <div class="formrow" data-role="ax-entries">
+          <a class="btn ghost" href="JRN-subject-trend.html#STP-open-subject-trend" data-goto="JRN-subject-trend#STP-open-subject-trend" data-end="대상 추세 여정으로 인계">그 축의 대상 추세로 &rarr;</a>
+          <a class="btn ghost" href="JRN-subject-sentiment.html#STP-open-subject-sentiment" data-goto="JRN-subject-sentiment#STP-open-subject-sentiment" data-end="대상 분위기 여정으로 인계">그 축의 대상 분위기로 &rarr;</a>
+          <a class="btn ghost" href="../reader.html?doc=user-journeys/JRN-subject-articles.md#STP-open-article-list" data-goto="JRN-subject-articles#STP-open-article-list" data-end="원문 목록 여정으로 인계">그 축의 대상 원문 목록으로 &rarr;</a>
+          <a class="btn ghost" href="../reader.html?doc=user-journeys/JRN-source-share.md#STP-open-source-matrix" data-goto="JRN-source-share#STP-open-source-matrix" data-end="출처 비교 여정으로 인계">축 안 출처 비교로 &rarr;</a>
+          <a class="btn sm" href="#STP-open-axis-compare" data-goto="JRN-axis-share#STP-open-axis-compare" data-end="빈 축은 비교 대상에서 제외된다">빈 축은 비교에서 빠졌어요 &mdash; 1단계로 돌아가 보기</a>
+        </div>
+        <p class="note" data-role="ax-hint"></p>
+      </div>
+        <div class="screen" data-screen="axis-compare" data-state="pick-empty" data-label="대상 미선택" data-title="축별 서술 대상 비율 비교" hidden>
+          <div class="card"><div class="card-h">아직 고른 대상이 없다</div><div class="card-b">순위 행을 눌러 대상을 고르면 그 축·기간·단위·정규화 조건이 그대로 승계되어 다음 화면으로 넘어간다.</div></div>
+        </div>
+      </section>
+      <details class="meta" data-meta-layer>
+        <summary>여정 문서 정보</summary>
+        <div class="metabody">
+          <p>이 프로토타입이 시각화하는 여정: <b>JRN-axis-share</b> &mdash; 축별 서술 대상 비율 비교.
+             <a href="../reader.html?doc=user-journeys/JRN-axis-share.md">여정 문서 &rarr;</a></p>
+
+          <ol class="jrail" aria-label="여정 단계">
+            <li class="jr-item" data-rail="STP-open-axis-compare"><button type="button" class="jr-btn" data-goto-step="STP-open-axis-compare"><span class="jr-n">1</span><span class="jr-t">3축 나란히 열기</span><span class="jr-id mono">STP-open-axis-compare</span></button></li>
+            <li class="jr-item" data-rail="STP-mark-common-unique"><button type="button" class="jr-btn" data-goto-step="STP-mark-common-unique"><span class="jr-n">2</span><span class="jr-t">공통/고유 대상 가르기</span><span class="jr-id mono">STP-mark-common-unique</span></button></li>
+            <li class="jr-item" data-rail="STP-compare-axis-sentiment"><button type="button" class="jr-btn" data-goto-step="STP-compare-axis-sentiment"><span class="jr-n">3</span><span class="jr-t">축별 분위기 대조</span><span class="jr-id mono">STP-compare-axis-sentiment</span></button></li>
+            <li class="jr-item" data-rail="STP-pick-axis-subject"><button type="button" class="jr-btn" data-goto-step="STP-pick-axis-subject"><span class="jr-n">4</span><span class="jr-t">대상 골라 상세로</span><span class="jr-id mono">STP-pick-axis-subject</span></button></li>
+          </ol>
+          <div class="jstep-f" style="margin-top:6px">
+            <button type="button" class="jstep-nav" id="jprev">&larr; 이전 단계</button>
+            <button type="button" class="jstep-nav" id="jnext">다음 단계 &rarr;</button>
+          </div>
+
+          <table class="tbl" style="margin-top:14px">
+            <thead><tr><th>단계</th><th>사용자 행동</th><th>터치포인트</th><th>연결 AC</th></tr></thead>
+            <tbody>
+              <tr><td><code>STP-open-axis-compare</code></td><td>세 축을 같은 기간·단위·정규화 기준으로 나란히 놓고 축별 대상 비율 순위를 연다</td><td>축별 비교 화면 — 기간 선택 · 3열 축별 순위</td><td>AC3.7</td></tr>
+              <tr><td><code>STP-mark-common-unique</code></td><td>세 축 상위 대상 중 겹치는 것과 한 축에만 있는 것을 가르고 축 간 격차가 큰 대상을 본다</td><td>순위 행의 공통/고유 배지 · 축 간 격차 표기</td><td>AC3.7</td></tr>
+              <tr><td><code>STP-compare-axis-sentiment</code></td><td>각 축 전체 기사의 분위기 분포를 나란히 보고 논조 차이를 확인한다</td><td>축 열 아래 분위기 바 · 미분석 비중</td><td>AC3.4</td></tr>
+              <tr><td><code>STP-pick-axis-subject</code></td><td>한 축에만 두드러지거나 격차가 큰 대상을 골라 그 축 조건을 유지한 채 상세로 진입한다</td><td>순위 행 선택 → 세 갈래 진입(분위기 / 원문 / 추세)</td><td>AC3.7</td></tr>
+            </tbody>
+          </table>
+
+          <p class="mono" style="margin-top:12px">분기·예외 흐름(여정 문서 §4) · 추세→<code>STP-open-subject-trend</code> · 분위기→<code>STP-open-subject-sentiment</code> ·
+             원문→<code>STP-open-article-list</code> · 출처→<code>STP-open-source-matrix</code> · 축 데이터 없음→<code>STP-open-axis-compare</code></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+<script id="jm-engine">
+(function(){
+  'use strict';
+  function q(sel, root){ return (root || document).querySelector(sel); }
+  function qa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function sec(step){ return q('section.jstep[data-step=' + JSON.stringify(step) + ']'); }
+  function steps(){ return qa('section.jstep[data-step]').map(function(s){ return s.getAttribute('data-step'); }); }
+  function shownScreen(s){
+    var all = qa('.screen[data-screen]', s);
+    for (var i = 0; i < all.length; i++) if (!all[i].hidden) return all[i];
+    return all[0] || null;
+  }
+  function baseOf(s, sid){ return q('.screen[data-screen=' + JSON.stringify(sid) + ']:not([data-state])', s); }
+
+  function syncChrome(step){
+    var s = sec(step); if (!s) return;
+    var scr = shownScreen(s); if (!scr) return;
+    var id = scr.getAttribute('data-screen');
+    var base = baseOf(s, id) || scr;
+    qa('.sidebar .nav-item[data-id]').forEach(function(a){
+      a.classList.toggle('active', a.getAttribute('data-id') === id);
+    });
+    var h2 = q('.topbar .crumb h2');
+    if (h2 && base.getAttribute('data-title')) h2.textContent = base.getAttribute('data-title');
+    var ctl = q('.topbar .ctl');
+    if (ctl) ctl.hidden = (base.getAttribute('data-pill') === 'off');
+  }
+
+  function invBox(){
+    var box = q('#jm-inv');
+    if (box) return box;
+    var layer = q('[data-meta-layer] .metabody') || q('[data-meta-layer]');
+    if (!layer) return null;
+    box = document.createElement('div');
+    box.id = 'jm-inv'; box.className = 'jm-inv';
+    layer.insertBefore(box, layer.firstChild);
+    return box;
+  }
+
+  function renderInv(step){
+    var box = invBox(), s = sec(step);
+    if (!box || !s) return;
+    var all = steps(), i = all.indexOf(step);
+    var cur = shownScreen(s);
+    var html = '<p class="jm-pos">' + (i + 1) + ' / ' + all.length + ' · '
+      + (s.getAttribute('data-title') || '') + ' <code>' + step + '</code></p><ul>';
+    qa('.screen[data-screen]:not([data-state])', s).forEach(function(scr){
+      var sid = scr.getAttribute('data-screen');
+      html += '<li><a href="#' + step + '"' + (cur === scr ? ' class="jm-cur"' : '') + '>화면 <code>'
+        + sid + '</code> · ' + (scr.getAttribute('data-title') || '') + '</a>';
+      var sts = qa('[data-state]', s).filter(function(el){
+        return el.matches('.screen') ? el.getAttribute('data-screen') === sid : el.closest('.screen') === scr;
+      });
+      if (sts.length) {
+        html += '<ul>';
+        sts.forEach(function(el){
+          var st = el.getAttribute('data-state');
+          html += '<li><a href="#' + step + '/' + st + '"' + (cur === el ? ' class="jm-cur"' : '') + '>'
+            + (el.getAttribute('data-label') || st) + ' <code>' + st + '</code> · '
+            + (el.matches('.screen') ? '화면 교체' : '얹힘') + '</a></li>';
+        });
+        html += '</ul>';
+      }
+      html += '</li>';
+    });
+    box.innerHTML = html + '</ul>';
+  }
+
+  var JM = {
+    parseHash: function(){
+      var h = (location.hash || '').replace(/^#/, '');
+      var k = h.indexOf('/');
+      return k < 0 ? { step: h, state: '' } : { step: h.slice(0, k), state: h.slice(k + 1) };
+    },
+    /* 단계에 들어갈 때 — 기본 화면만 보이게 되돌리고, 딥링크가 강제로 연 얹힘 상태를 거둔다. */
+    enter: function(step){
+      var s = sec(step); if (!s) return;
+      qa('.screen[data-screen]', s).forEach(function(scr){ scr.hidden = scr.hasAttribute('data-state'); });
+      qa('[data-jm-forced]', s).forEach(function(el){ el.hidden = true; el.removeAttribute('data-jm-forced'); });
+      qa('[data-jm-replaced]', s).forEach(function(el){ el.hidden = false; el.removeAttribute('data-jm-replaced'); });
+      syncChrome(step);
+      renderInv(step);
+    },
+    /* 상태 하나를 연다 — 딥링크 #STP-x/<상태> 와 메타 레이어 목록이 쓴다. */
+    showState: function(step, state){
+      var s = sec(step); if (!s) return false;
+      var el = q('[data-state=' + JSON.stringify(state) + ']', s); if (!el) return false;
+      if (el.matches('.screen')) {
+        qa('.screen[data-screen]', s).forEach(function(scr){ scr.hidden = (scr !== el); });
+      } else {
+        var host = el.closest('.screen');
+        if (host && host.hidden) {
+          qa('.screen[data-screen]', s).forEach(function(scr){ scr.hidden = (scr !== host); });
+        }
+        el.hidden = false;
+        el.setAttribute('data-jm-forced', '');
+        var p = el.parentElement;
+        while (p && p !== host && p !== s) {
+          if (p.hidden) { p.hidden = false; p.setAttribute('data-jm-forced', ''); }
+          p = p.parentElement;
+        }
+        var rep = el.getAttribute('data-replaces');
+        if (rep && host) {
+          qa('[data-role=' + JSON.stringify(rep) + ']', host).forEach(function(r){
+            if (!r.hidden) { r.hidden = true; r.setAttribute('data-jm-replaced', ''); }
+          });
+        }
+      }
+      syncChrome(step);
+      renderInv(step);
+      return true;
+    }
+  };
+  window.JM = JM;
+
+  var note = null, noteTimer = null;
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[data-offpath]') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'jm-offnote';
+      note.setAttribute('role', 'status');
+      document.body.appendChild(note);
+    }
+    note.textContent = '이 여정 밖의 행동 — ' + t.getAttribute('data-offpath');
+    note.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function(){ note.hidden = true; }, 2600);
+  }, true);
+})();
+</script><script>
+(function(){
+  'use strict';
+  var ORDER = ['STP-open-axis-compare','STP-mark-common-unique','STP-compare-axis-sentiment','STP-pick-axis-subject'];
+  var AXES = [
+    {id:'KR', name:'한국', hint:'국내 매체'},
+    {id:'US', name:'미국', hint:'해외 매체'},
+    {id:'GLOBAL', name:'전세계', hint:'모든 매체'}
+  ];
+  var DATA = {
+    '14': {
+      KR:     {'반도체 보조금':38, '배터리 수출':30, '전기차':22, '환율':17, '그린보증':12},
+      US:     {'반도체 보조금':19, '배터리 수출':8,  '전기차':27, '환율':41, '검역 면제':14},
+      GLOBAL: {'반도체 보조금':26, '배터리 수출':17, '전기차':30, '환율':24}
+    },
+    '90': {
+      KR:     {'반도체 보조금':35, '배터리 수출':28, '전기차':21, '환율':16, '그린보증':9},
+      US:     {'반도체 보조금':17, '배터리 수출':7,  '전기차':26, '환율':39, '검역 면제':11},
+      GLOBAL: {}
+    }
+  };
+  var SENT = {KR:{pos:52,neg:18,na:9}, US:{pos:31,neg:41,na:12}, GLOBAL:{pos:44,neg:29,na:27}};
+  var state = {period:'14', unit:'day', norm:true, filter:'all', subject:null, uniqueOnly:false};
+  var cur = ORDER[0];
+
+  function q(s, r){ return (r || document).querySelector(s); }
+  function qa(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function sec(step){ return q('section.jstep[data-step=' + JSON.stringify(step) + ']'); }
+  function baseOf(step){ var s = sec(step); return s ? q('.screen[data-screen]:not([data-state])', s) : null; }
+  function R(root, role){ return root ? root.querySelector('[data-role=' + JSON.stringify(role) + ']') : null; }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function data(){ return DATA[state.period]; }
+  function names(){
+    var d = data(), out = {};
+    AXES.forEach(function(a){ Object.keys(d[a.id] || {}).forEach(function(k){ out[k] = 1; }); });
+    return Object.keys(out);
+  }
+  function common(){
+    var d = data();
+    return names().filter(function(k){
+      return AXES.every(function(a){ return (d[a.id] || {})[k] !== undefined; });
+    });
+  }
+  function unique(){ var c = common(); return names().filter(function(k){ return c.indexOf(k) < 0; }); }
+  function rows(){
+    var r = state.filter === 'common' ? common() : state.filter === 'unique' ? unique() : names();
+    if(state.uniqueOnly){
+      var u = unique();
+      r = r.slice().sort(function(a, b){ return (u.indexOf(a) < 0 ? 1 : 0) - (u.indexOf(b) < 0 ? 1 : 0); });
+    }
+    return r;
+  }
+  function render(){
+    var b = baseOf(cur); if(!b) return;
+    var d = data(), cm = common(), un = unique();
+    R(b,'ax-basis').innerHTML = '기간 ' + state.period + '일 · ' + (state.unit === 'day' ? '일 단위' : '주 단위') + ' · '
+      + (state.norm ? '정규화 비율' : '원시 건수') + ' 기준 — 세 축에 같은 기준을 강제 적용한다. 축은 <b>수집 출처</b> 기준이다(기사가 다루는 나라가 아니다).';
+    var h = '<table class="tbl"><thead><tr><th>서술 대상</th>'
+      + AXES.map(function(a){
+          var empty = !(d[a.id] && Object.keys(d[a.id]).length);
+          return '<th>' + a.name + ' <span class="badge">' + (empty ? '수집 없음' : a.hint) + '</span></th>';
+        }).join('')
+      + '</tr></thead><tbody>';
+    rows().forEach(function(k){
+      var sel = state.subject === k;
+      h += '<tr class="rankrow click" data-subject="' + esc(k) + '"' + (sel ? ' aria-selected="true"' : '') + '><td>' + esc(k) + '</td>';
+      AXES.forEach(function(a){
+        var v = (d[a.id] || {})[k];
+        if(v === undefined){ h += '<td><span class="badge">데이터 없음</span></td>'; return; }
+        var w = state.norm ? v : Math.min(96, v * 2);
+        h += '<td><div class="bar"><i style="width:' + w + '%"></i></div><span class="num">' + (state.norm ? v + '%' : v + '건') + '</span></td>';
+      });
+      h += '</tr>';
+    });
+    h += '</tbody></table>';
+    R(b,'ax-table').innerHTML = h;
+    R(b,'ax-badges').innerHTML = '<span class="badge">공통 ' + cm.length + '개</span> <span class="badge">고유 ' + un.length + '개</span>'
+      + '<span class="muted">— 상위 대상 ' + names().length + '개</span>';
+    R(b,'ax-sent').innerHTML = AXES.map(function(a){
+      var s = SENT[a.id];
+      return '<div class="formrow"><b>' + a.name + '</b><div class="bar"><i style="width:' + s.pos + '%"></i></div>'
+        + '<span class="num">긍정 ' + s.pos + '% · 부정 ' + s.neg + '% · 미분석 ' + s.na + '%</span></div>';
+    }).join('');
+    R(b,'ax-inherit').textContent = state.subject
+      ? ('선택 대상: ' + state.subject + ' — 축·기간·단위·정규화 조건이 그대로 승계된다')
+      : '아직 고른 대상이 없다 — 순위 행을 눌러 대상을 고른다';
+    R(b,'ax-hint').textContent = state.filter === 'common' ? '공통 대상만 보는 중이다.'
+      : state.filter === 'unique' ? '고유 대상만 보는 중이다.'
+      : state.uniqueOnly ? '고유 대상을 위로 모은다.' : '세 축 상위 대상을 모두 보고 있다.';
+    var pill = q('.topbar .ctl .pill-ctl');
+    if(pill) pill.textContent = '기간 ' + state.period + '일 · ' + (state.unit === 'day' ? '일 단위' : '주 단위')
+      + ' · ' + (state.norm ? '정규화' : '원시') + ' · 3축 동일 기준';
+  }
+
+  function autoState(){
+    if(cur === ORDER[0] && state.period === '90') return 'axis-empty';
+    if(cur === ORDER[1] && state.filter === 'common' && common().length === 0) return 'common-empty';
+    if(cur === ORDER[3] && !state.subject) return 'pick-empty';
+    return null;
+  }
+
+  function go(id, push){
+    if(ORDER.indexOf(id) < 0) return;
+    cur = id;
+    ORDER.forEach(function(o){ sec(o).hidden = (o !== id); });
+    JM.enter(id);
+    render();
+    var st = autoState();
+    if(st) JM.showState(id, st);
+    if(push && location.hash !== '#' + id) location.hash = '#' + id;
+  }
+  window.__journeyGo = go;
+
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest
+      ? e.target.closest('[data-advance],[data-goto-step],[data-goto],[data-subject]')
+      : null;
+    if(!el) return;
+    if(el.hasAttribute('data-advance')){ go(el.getAttribute('data-advance'), true); return; }
+    if(el.hasAttribute('data-goto-step')){ go(el.getAttribute('data-goto-step'), true); return; }
+    if(el.hasAttribute('data-goto')){
+      var p = el.getAttribute('data-goto').split('#');
+      if(p[0] === 'JRN-axis-share'){ e.preventDefault(); go(p[1], true); }
+      return;
+    }
+    if(el.hasAttribute('data-subject')){
+      state.subject = el.getAttribute('data-subject');
+      state.uniqueOnly = false;
+      JM.enter(cur);
+      render();
+      return;
+    }
+  });
+
+  document.addEventListener('submit', function(e){ e.preventDefault(); });
+
+  document.addEventListener('change', function(e){
+    var el = e.target, id = el.id || '';
+    if(id === 'ax-period'){ state.period = el.value; state.subject = null; }
+    else if(id.indexOf('ax-unit') === 0){ state.unit = el.value; }
+    else if(id === 'ax-norm'){ state.norm = el.checked; }
+    else if(id === 'ax-filter'){ state.filter = el.value; }
+    else return;
+    JM.enter(cur);
+    render();
+    var st = autoState();
+    if(st) JM.showState(cur, st);
+  });
+
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('#ax-unique-only,#ax-sent-thin') : null;
+    if(!el) return;
+    if(el.id === 'ax-unique-only'){ state.uniqueOnly = !state.uniqueOnly; render(); return; }
+    JM.showState(cur, 'sent-thin');
+  });
+
+  function fromHash(){
+    var p = JM.parseHash();
+    var step = ORDER.indexOf(p.step) >= 0 ? p.step : ORDER[0];
+    go(step, false);
+    if(p.state) JM.showState(cur, p.state);
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+
+</body>
+</html>
